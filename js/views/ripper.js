@@ -13,6 +13,8 @@ import { guestPrompt } from './tournament.js'
 export const isRipper = (t) => !!t && t.kind === 'event' && t.event_type === 'ripper'
 export const SCORING = { best: 'Nejsilnější odpal', avg: 'Průměr odpalů', sum: 'Součet odpalů' }
 export const TORNADO = 14000          // tajný stat Tornado summoner
+export const LAUNCHER = { winder: 'Winder', string: 'String', both: 'Winder i string' }
+const LTAG = { winder: 'W', string: 'S' }
 export const fmtRpm = (n) => n == null ? '—' : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 
 export async function load(id) {
@@ -51,8 +53,9 @@ export function attempts(p, ev, { big = false } = {}) {
   return html`<span class="rp-att ${big ? 'big' : ''}">${Array.from({ length: ev.launches }, (_, i) => {
     const s = res.get(i + 1)
     const cls = !s ? (i + 1 === cur && p.run?.status === 'live' ? 'now' : 'wait') : s.kind === 'lost' ? 'lost' : s.rpm === best ? 'top' : ''
-    return html`<span class="rp-chip ${cls} ${s?.rpm >= TORNADO ? 'tornado' : ''}" title="${s?.kind === 'lost' ? '3× warning – pokus ztracen' : `Pokus ${i + 1}`}">
-      ${s ? (s.kind === 'lost' ? '0' : fmtRpm(s.rpm)) : '—'}${i + 1 === cur && warns && p.run?.status === 'live' ? html`<i class="rp-w">${'⚠'.repeat(warns)}</i>` : ''}</span>`
+    const lt = ev.launcher === 'both' && s?.launcher ? s.launcher : null
+    return html`<span class="rp-chip ${cls} ${s?.rpm >= TORNADO ? 'tornado' : ''}" title="${s?.kind === 'lost' ? '3× warning – pokus ztracen' : `Pokus ${i + 1}${lt ? ' · ' + LAUNCHER[lt] : ''}`}">
+      ${s ? (s.kind === 'lost' ? '0' : fmtRpm(s.rpm)) : '—'}${lt ? html`<sub class="rp-lt">${LTAG[lt]}</sub>` : ''}${i + 1 === cur && warns && p.run?.status === 'live' ? html`<i class="rp-w">${'⚠'.repeat(warns)}</i>` : ''}</span>`
   })}</span>`
 }
 
@@ -110,7 +113,7 @@ export async function render(main, [id, tabArg]) {
           ${t.location ? html`<span>📍 ${t.location}</span>` : ''}
           ${t.region ? html`<span class="rg-tag">🗺 ${t.region}</span>` : ''}
           <span class="rp-kind">Ripper · ${plural(ev.launches, 'odpal', 'odpaly', 'odpalů')} · ${SCORING[ev.scoring]}</span>
-          <span>${ev.bey ? html`Bey pořadatele: <b>${ev.bey}</b>` : 'Vlastní beyblade'} · ${plural(ev.arena_count, 'aréna', 'arény', 'arén')}</span>
+          <span>${ev.bey ? html`Bey pořadatele: <b>${ev.bey}</b>` : 'Vlastní beyblade'} · ${LAUNCHER[ev.launcher] || ''} · ${plural(ev.arena_count, 'aréna', 'arény', 'arén')}</span>
         </div>
         ${t.description ? html`<p class="desc">${t.description}</p>` : ''}
       </header>
@@ -210,6 +213,7 @@ const rulesCard = () => html`<details class="card rp-rules" style="margin-top:16
     <li>Když bey po clean launchi skončí v kapse, odpal platí.</li>
     <li>Odpal, který není clean, dostane <b>warning</b>. Třetí warning na jeden pokus = pokus propadá (počítá se 0).</li>
     <li>Sílu měří Battle Pass u arény (otáčky za minutu, RPM). Podezřelé měření může judge nechat odpálit znovu.</li>
+    <li>Odpalovač (winder / string) určuje pořadatel. Když jde obojí, můžeš ho mezi pokusy měnit – judge zapíše, na čem jsi pálil.</li>
   </ul></details>`
 
 async function regForm(box, d, reload, existing) {
@@ -324,7 +328,7 @@ function tabJudge(box, { d }) {
   mount(box, html`<div class="card stack rp-judge">
     <h3>Judge u arény</h3>
     <p class="muted">Otevři BBXST, připoj Battle Pass a vyber arénu – BBXST ti dá dalšího hráče z fronty a pošle mu upozornění.
-      Po každém odpalu dáš <b>CLEAN</b>, <b>RELAUNCH</b> (podezřelé měření, bez trestu) nebo <b>WARNING</b> (není clean launch; 3× = pokus propadá).</p>
+      ${d.ev.launcher === 'both' ? html`Před odpalem vyber, na čem hráč pálí (<b>WINDER</b> / <b>STRING</b>) – volba zůstane, dokud ji nezměníš. ` : ''}Po každém odpalu dáš <b>CLEAN</b>, <b>RELAUNCH</b> (podezřelé měření, bez trestu) nebo <b>WARNING</b> (není clean launch; 3× = pokus propadá).</p>
     <a class="btn primary" href="bbxst.html?ripper=${d.t.id}">${raw(icon('ripper'))} Judgovat v BBXST</a>
     <p class="hint">Volné arény: ${d.arenas.filter(a => !a.p).map(a => a.no).join(', ') || 'žádná'} · ve frontě ${d.queue.length}</p>
   </div>`)
@@ -440,7 +444,7 @@ export async function renderTV(main, [id]) {
       phase = 'Přihlašování'
       body = html`<div class="fx-tv-wait"><div class="fx-tv-hanger">${raw(icon('ripper'))}</div>
         <h2>Ripper brzy začne</h2>
-        <p>${plural(d.active.length, 'přihlášený hráč', 'přihlášení hráči', 'přihlášených hráčů')} · ${plural(ev.launches, 'odpal', 'odpaly', 'odpalů')} · ${SCORING[ev.scoring]}</p>
+        <p>${plural(d.active.length, 'přihlášený hráč', 'přihlášení hráči', 'přihlášených hráčů')} · ${plural(ev.launches, 'odpal', 'odpaly', 'odpalů')} · ${SCORING[ev.scoring]} · ${LAUNCHER[ev.launcher] || ''}</p>
         ${ev.bey ? html`<p>Všichni pálí: <b>${ev.bey}</b></p>` : ''}</div>`
     } else if (t.status === 'show') {
       phase = `Odpáleno ${d.done} z ${d.active.length}`

@@ -37,7 +37,7 @@ async function newUser(nick, role = null, anon = false) {
 }
 const st = async (user, t) => (await as(user, 'select ripper_state($1) as s', [t]))[0].s
 const call = async (user, t, a) => (await as(user, 'select ripper_call($1, $2) as r', [t, a]))[0].r
-const shot = async (user, run, kind, rpm = null) => (await as(user, 'select ripper_shot($1, $2, $3, gen_random_uuid()) as r', [run, kind, rpm]))[0].r
+const shot = async (user, run, kind, rpm = null, l = 'winder') => (await as(user, 'select ripper_shot($1, $2, $3, gen_random_uuid(), $4) as r', [run, kind, rpm, l]))[0].r
 
 const BEY = [{ type: 'bx', blade: 'Dran Sword', ratchet: '3-60', bit: 'Flat' }]
 const BEY2 = [{ type: 'bx', blade: 'Hells Scythe', ratchet: '4-60', bit: 'Taper' }]
@@ -52,7 +52,8 @@ const guest = await newUser(null, null, true)
 // ── založení ───────────────────────────────────────────────────────
 const [t] = await as(org, `insert into tournaments (kind, event_type, name, swiss_rounds, top_cut, arena_count, ripper_launches, starts_at)
                            values ('event', 'ripper', 'Ripper ${sfx}', 1, 0, 2, 3, now()) returning *`)
-assert.equal(t.ripper_launches, 3); assert.equal(t.ripper_scoring, 'best'); assert.equal(t.ripper_bey, null)
+assert.equal(t.ripper_launches, 3); assert.equal(t.ripper_scoring, 'best'); assert.equal(t.ripper_bey, null); assert.equal(t.ripper_launcher, 'both')
+await fails(org, `update tournaments set ripper_launcher = 'hand' where id = $1`, [t.id], /t_ripper_chk/)
 await fails(org, `update tournaments set ripper_scoring = 'max' where id = $1`, [t.id], /t_ripper_chk/)
 await fails(org, `update tournaments set status = 'show' where id = $1`, [t.id], /ovládání/)
 step('organizátor založí Ripper (3 odpaly, nejsilnější odpal, 2 arény)')
@@ -113,7 +114,9 @@ step('judge si vezme arénu → další z fronty (push „jdi k aréně 1“), d
 await fails(judge2, 'select ripper_shot($1, $2, $3, null)', [run1.id, 'clean', 8000], /judguje někdo jiný/)
 await fails(guest, 'select ripper_shot($1, $2, $3, null)', [run1.id, 'clean', 8000], /judguje někdo jiný/)
 await fails(judge, 'select ripper_shot($1, $2, $3, null)', [run1.id, 'clean', 50], /Neplatná/)
-let r = await shot(judge, run1.id, 'clean', 8123)
+await fails(judge, 'select ripper_shot($1, $2, $3, null)', [run1.id, 'clean', 8000], /winder \/ string/)
+let r = await shot(judge, run1.id, 'clean', 8123, 'string')
+assert.equal(r.shots[0].launcher, 'string'); assert.equal(r.launcher, 'both')
 assert.equal(r.done, 1); assert.equal(r.warns, 0)
 r = await shot(judge, run1.id, 'warn'); r = await shot(judge, run1.id, 'warn')
 assert.equal(r.done, 1); assert.equal(r.warns, 2)
@@ -127,16 +130,16 @@ r = await shot(judge, run1.id, 'clean', 9100)
 await fails(judge, 'select ripper_finish_run($1)', [run1.id], /2 z 3/)
 // idempotence (offline fronta): stejný client_id se nezapíše dvakrát
 const cid = '11111111-2222-3333-4444-' + (Date.now() % 1e12).toString().padStart(12, '0')
-await as(judge, 'select ripper_shot($1, $2, $3, $4)', [run1.id, 'clean', 14200, cid])
-r = (await as(judge, 'select ripper_shot($1, $2, $3, $4) as r', [run1.id, 'clean', 14200, cid]))[0].r
+await as(judge, 'select ripper_shot($1, $2, $3, $4, $5)', [run1.id, 'clean', 14200, cid, 'winder'])
+r = (await as(judge, 'select ripper_shot($1, $2, $3, $4, $5) as r', [run1.id, 'clean', 14200, cid, 'winder']))[0].r
 assert.equal(r.done, 3)
-await fails(judge, 'select ripper_shot($1, $2, $3, null)', [run1.id, 'clean', 7000], /Všechny pokusy/)
+await fails(judge, 'select ripper_shot($1, $2, $3, null, $4)', [run1.id, 'clean', 7000, 'winder'], /Všechny pokusy/)
 s = await st(null, t.id)
 let p0 = s.players.find(p => p.id === order[0])
 assert.equal(p0.best, 14200); assert.equal(p0.attempts, 3); assert.equal(p0.run.arena, 1); assert.equal(p0.warns, 2)
 const fin = (await as(judge, 'select ripper_finish_run($1) as r', [run1.id]))[0].r
 assert.equal(fin.next.reg_id, order[2])
-step('CLEAN zapíše RPM, 3× WARNING = ztracený pokus, ZPĚT ho vrátí, odeslání až po 3 pokusech, odpal se nezapíše dvakrát')
+step('odpalovač u „winder i string“ povinný; CLEAN zapíše RPM, 3× WARNING = ztracený pokus, ZPĚT ho vrátí, odeslání až po 3 pokusech, odpal se nezapíše dvakrát')
 
 // ── převzetí arény a přeskočení ────────────────────────────────────
 const run2b = await call(judge, t.id, 2)          // judge převezme arénu 2 (judge2 má vybitý telefon)
@@ -188,16 +191,18 @@ step('vyhlášení až bez rozpracovaných; pořadí podle nejsilnějšího odpa
 // ── součet ─────────────────────────────────────────────────────────
 const [t3] = await as(org, `insert into tournaments (kind, event_type, name, swiss_rounds, top_cut, ripper_launches, ripper_scoring, arena_count)
                             values ('event', 'ripper', 'Ripper S ${sfx}', 1, 0, 2, 'sum', 1) returning *`)
+await as(org, `update tournaments set ripper_launcher = 'winder' where id = $1`, [t3.id])
 const ra = (await as(P[0], `insert into registrations (tournament_id, nick, deck) values ($1, $2, $3) returning id`, [t3.id, P[0].nick, JSON.stringify(BEY)]))[0].id
 const rb2 = (await as(P[1], `insert into registrations (tournament_id, nick, deck) values ($1, $2, $3) returning id`, [t3.id, P[1].nick, JSON.stringify(BEY)]))[0].id
 await as(org, 'select ripper_start($1)', [t3.id])
 const sums = { [ra]: [12000, 5000], [rb2]: [9000, 9000] }
 cur = await call(judge, t3.id, 1)
-while (cur) { for (const v of sums[cur.reg_id]) await shot(judge, cur.id, 'clean', v); await as(judge, 'select ripper_finish_run($1)', [cur.id]); cur = await call(judge, t3.id, 1) }
+while (cur) { for (const v of sums[cur.reg_id]) await shot(judge, cur.id, 'clean', v, null); await as(judge, 'select ripper_finish_run($1)', [cur.id]); cur = await call(judge, t3.id, 1) }
+assert.equal((await sys(`select count(*)::int as n from ripper_shots where tournament_id = $1 and launcher = 'winder'`, [t3.id]))[0].n, 4)
 await as(org, 'select ripper_finish($1)', [t3.id])
 s = await st(null, t3.id)
 assert.equal(s.players.find(p => p.id === rb2).place, 1); assert.equal(s.players.find(p => p.id === ra).place, 2)
-step('bodování součtem: 18 000 porazí 17 000 i přes slabší nejlepší odpal')
+step('bodování součtem: 18 000 porazí 17 000; akce jen na winderu doplní odpalovač sama')
 
 // ── Ripper stats ───────────────────────────────────────────────────
 const lad = (await as(P[0], 'select stats_ladder(null, null, null, 10) as l'))[0].l

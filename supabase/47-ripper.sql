@@ -5,7 +5,8 @@
 --  best = nejsilnější odpal, avg = průměr, sum = součet), počet arén (arena_count = Battle Passy),
 --  max. hráčů (max_players), beyblade: vlastní (hráč vyplní 1 bey) nebo pořadatele (ripper_deck →
 --  ripper_bey, půjčuje se u arény). Start (ripper_start) náhodně seřadí hráče (registrations.seed) →
---  status 'show'. Jedna společná fronta: judge v BBXST si vezme arénu, ripper_call mu přidělí dalšího
+--  status 'show'. Odpalovač (ripper_launcher): winder / string / both – u „both“ judge u každého odpalu vybere, na čem
+--  hráč pálil (může ho měnit mezi pokusy), jinak se doplní sám. Jedna společná fronta: judge v BBXST si vezme arénu, ripper_call mu přidělí dalšího
 --  na řadě (push hráči „jdi k aréně N“). Odpal z Battle Passu: CLEAN (počítá se), WARNING (není clean
 --  launch – 3× na jeden pokus = pokus ztracen, 0), RELAUNCH = jen v BBXST, nic se nezapíše.
 --  ripper_finish_run po všech pokusech, ripper_skip = hráč nepřišel (zpět na konec fronty).
@@ -21,9 +22,10 @@ alter table public.tournaments add column if not exists ripper_launches int  not
 alter table public.tournaments add column if not exists ripper_scoring  text not null default 'best';
 alter table public.tournaments add column if not exists ripper_deck     jsonb;
 alter table public.tournaments add column if not exists ripper_bey      text;
+alter table public.tournaments add column if not exists ripper_launcher text not null default 'both';
 alter table public.tournaments drop constraint if exists t_ripper_chk;
 alter table public.tournaments add  constraint t_ripper_chk
-  check (ripper_launches between 1 and 10 and ripper_scoring in ('best','avg','sum'));
+  check (ripper_launches between 1 and 10 and ripper_scoring in ('best','avg','sum') and ripper_launcher in ('winder','string','both'));
 
 -- beyblade pořadatele: název skládá DB z dílů; mimo Ripper se nastavení vynuluje
 create or replace function public.bbx_ripper_fields() returns trigger
@@ -90,7 +92,7 @@ begin
       if old.status not in ('registration') and (new.swiss_rounds <> old.swiss_rounds or new.win_score <> old.win_score
          or new.kind <> old.kind or new.format <> old.format or new.unique_parts <> old.unique_parts
          or new.event_type <> old.event_type or new.fashion_beys <> old.fashion_beys or new.rated <> old.rated
-         or new.ripper_launches <> old.ripper_launches or new.ripper_scoring <> old.ripper_scoring
+         or new.ripper_launches <> old.ripper_launches or new.ripper_scoring <> old.ripper_scoring or new.ripper_launcher <> old.ripper_launcher
          or new.ripper_deck is distinct from old.ripper_deck) then
         raise exception 'Po startu nejde měnit formát, počet kol, body na výhru, rating ani pravidla decku.';
       end if;
@@ -278,10 +280,14 @@ create table if not exists public.ripper_shots (
   attempt       int  not null check (attempt between 1 and 10),
   kind          text not null check (kind in ('clean','warn','lost')),
   rpm           int  check (rpm between 1 and 40000),
+  launcher      text check (launcher in ('winder','string')),
   client_id     uuid unique,
   created_at    timestamptz not null default now(),
   constraint ripper_shot_rpm_chk check ((kind = 'clean') = (rpm is not null))
 );
+alter table public.ripper_shots add column if not exists launcher text;
+alter table public.ripper_shots drop constraint if exists ripper_shot_launcher_chk;
+alter table public.ripper_shots add  constraint ripper_shot_launcher_chk check (launcher is null or launcher in ('winder','string'));
 create index if not exists ripper_shots_run_idx on public.ripper_shots (run_id, id);
 create index if not exists ripper_shots_t_idx on public.ripper_shots (tournament_id);
 
@@ -343,11 +349,11 @@ language sql stable security definer set search_path = public as $$
     'id', r.id, 'tournament_id', r.tournament_id, 'arena', r.arena, 'status', r.status, 'judge_id', r.judge_id,
     'judge_nick', (select nick from public.profiles where id = r.judge_id),
     'reg_id', g.id, 'nick', g.nick, 'bey', g.bey1, 'user_id', g.user_id,
-    'launches', t.ripper_launches, 'scoring', t.ripper_scoring, 'event', t.name,
+    'launches', t.ripper_launches, 'scoring', t.ripper_scoring, 'launcher', t.ripper_launcher, 'event', t.name,
     'done', (select count(*) from public.ripper_shots s where s.run_id = r.id and s.kind in ('clean','lost')),
     'warns', (select count(*) from public.ripper_shots s where s.run_id = r.id and s.kind = 'warn'
                and s.attempt = 1 + (select count(*) from public.ripper_shots x where x.run_id = r.id and x.kind in ('clean','lost'))),
-    'shots', coalesce((select jsonb_agg(jsonb_build_object('attempt', s.attempt, 'kind', s.kind, 'rpm', s.rpm) order by s.id)
+    'shots', coalesce((select jsonb_agg(jsonb_build_object('attempt', s.attempt, 'kind', s.kind, 'rpm', s.rpm, 'launcher', s.launcher) order by s.id)
                          from public.ripper_shots s where s.run_id = r.id), '[]'::jsonb))
     from public.ripper_runs r join public.registrations g on g.id = r.reg_id join public.tournaments t on t.id = r.tournament_id
    where r.id = p_run
@@ -481,10 +487,12 @@ begin
 end $$;
 grant execute on function public.ripper_call(uuid, int) to authenticated;
 
--- odpal: clean (rpm z Battle Passu) nebo warn (není clean launch; 3. warning = pokus ztracen)
-create or replace function public.ripper_shot(p_run uuid, p_kind text, p_rpm int default null, p_client uuid default null) returns jsonb
+-- odpal: clean (rpm z Battle Passu) nebo warn (není clean launch; 3. warning = pokus ztracen);
+-- odpalovač: u akce „both“ ho u clean odpalu vybírá judge, jinak se doplní podle akce
+drop function if exists public.ripper_shot(uuid, text, int, uuid);
+create or replace function public.ripper_shot(p_run uuid, p_kind text, p_rpm int default null, p_client uuid default null, p_launcher text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare r public.ripper_runs; t public.tournaments; att int; w int;
+declare r public.ripper_runs; t public.tournaments; att int; w int; l text;
 begin
   if p_client is not null and exists (select 1 from public.ripper_shots where client_id = p_client) then
     return public.bbx_ripper_run_json(p_run);       -- znovu poslaný odpal (offline fronta)
@@ -493,13 +501,15 @@ begin
   select * into t from public.tournaments where id = r.tournament_id;
   select count(*) + 1 into att from public.ripper_shots where run_id = r.id and kind in ('clean','lost');
   if att > t.ripper_launches then raise exception 'Všechny pokusy jsou hotové – odešli výsledek.'; end if;
+  l := case when t.ripper_launcher <> 'both' then t.ripper_launcher when p_launcher in ('winder','string') then p_launcher end;
   if p_kind = 'clean' then
     if p_rpm is null or p_rpm < 100 or p_rpm > 40000 then raise exception 'Neplatná hodnota odpalu.'; end if;
-    insert into public.ripper_shots (run_id, tournament_id, reg_id, attempt, kind, rpm, client_id)
-    values (r.id, r.tournament_id, r.reg_id, att, 'clean', p_rpm, p_client);
+    if l is null then raise exception 'Vyber, na čem hráč odpaloval (winder / string).'; end if;
+    insert into public.ripper_shots (run_id, tournament_id, reg_id, attempt, kind, rpm, launcher, client_id)
+    values (r.id, r.tournament_id, r.reg_id, att, 'clean', p_rpm, l, p_client);
   elsif p_kind = 'warn' then
-    insert into public.ripper_shots (run_id, tournament_id, reg_id, attempt, kind, client_id)
-    values (r.id, r.tournament_id, r.reg_id, att, 'warn', p_client);
+    insert into public.ripper_shots (run_id, tournament_id, reg_id, attempt, kind, launcher, client_id)
+    values (r.id, r.tournament_id, r.reg_id, att, 'warn', l, p_client);
     select count(*) into w from public.ripper_shots where run_id = r.id and kind = 'warn' and attempt = att;
     if w >= 3 then
       insert into public.ripper_shots (run_id, tournament_id, reg_id, attempt, kind) values (r.id, r.tournament_id, r.reg_id, att, 'lost');
@@ -509,7 +519,7 @@ begin
   end if;
   return public.bbx_ripper_run_json(r.id);
 end $$;
-grant execute on function public.ripper_shot(uuid, text, int, uuid) to authenticated;
+grant execute on function public.ripper_shot(uuid, text, int, uuid, text) to authenticated;
 
 -- zpět: smaže poslední záznam (ztracený pokus i s posledním warningem)
 create or replace function public.ripper_undo(p_run uuid) returns jsonb
@@ -590,7 +600,7 @@ declare t public.tournaments;
 begin
   t := public.bbx_ripper(p_tournament);
   return (with rk as (select * from public.bbx_ripper_rank(t.id)),
-    sh as (select s.reg_id, jsonb_agg(jsonb_build_object('attempt', s.attempt, 'kind', s.kind, 'rpm', s.rpm) order by s.id) as shots,
+    sh as (select s.reg_id, jsonb_agg(jsonb_build_object('attempt', s.attempt, 'kind', s.kind, 'rpm', s.rpm, 'launcher', s.launcher) order by s.id) as shots,
                   count(*) filter (where s.kind = 'warn') as warns
              from public.ripper_shots s where s.tournament_id = t.id group by s.reg_id),
     pl as (select g.id, g.user_id, g.nick, g.bey1, g.seed, g.status, g.final_place, g.created_at, p.avatar,
@@ -608,7 +618,7 @@ begin
     select jsonb_build_object(
       'now', now(),
       'event', jsonb_build_object('id', t.id, 'name', t.name, 'status', t.status, 'arena_count', t.arena_count,
-                 'launches', t.ripper_launches, 'scoring', t.ripper_scoring, 'bey', t.ripper_bey, 'max_players', t.max_players),
+                 'launches', t.ripper_launches, 'scoring', t.ripper_scoring, 'launcher', t.ripper_launcher, 'bey', t.ripper_bey, 'max_players', t.max_players),
       'players', coalesce((select jsonb_agg(jsonb_build_object(
           'id', id, 'user_id', user_id, 'nick', nick, 'bey', bey1, 'seed', seed, 'status', status, 'avatar', avatar,
           'has_account', has_account, 'place', coalesce(final_place, place), 'best', best, 'total', total, 'attempts', attempts,

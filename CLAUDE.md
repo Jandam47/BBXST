@@ -152,7 +152,8 @@ Komunikuj **česky**, celé UI je česky.
   Notifikace (jdi hodnotit / jsi na molu / rozstřel / boss) v `app.js` → `watchFashion`.
 - **Ripper** (47, `js/views/ripper.js`, tournament.js přesměruje; `event_type 'ripper'`, status `show` = běží): soutěž v síle odpalu.
   Nastavení `tournaments.ripper_launches` (1–10, výchozí 3), `ripper_scoring` best (nejsilnější odpal, shoda = další nejlepší –
-  porovnání seřazených polí) / avg / sum, `arena_count` = počet arén s Battle Passem, `max_players`, beyblade vlastní (přihláška = deck
+  porovnání seřazených polí) / avg / sum, `arena_count` = počet arén s Battle Passem, `max_players`, `ripper_launcher` winder / string / both (u both judge v BBXST
+  vybere WINDER / STRING – `.rpLseg`, drží se pro hráče, nový hráč = vybrat znovu; `ripper_shots.launcher`, jinak se doplní z akce; žetony W / S), beyblade vlastní (přihláška = deck
   s 1 beyem) nebo pořadatele (`ripper_deck` → `ripper_bey` skládá trigger `bbx_ripper_fields`, přihláška bez decku, `bey1` = bey
   pořadatele, změna se propíše `bbx_ripper_sync`; přepnout vlastní ↔ pořadatele jde jen bez přihlášených). `ripper_start` = náhodné
   `registrations.seed`, jedna společná fronta. `ripper_runs` (návštěva hráče u arény: arena, judge_id, live/done; 1 na hráče, 1 živá

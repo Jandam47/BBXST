@@ -131,7 +131,7 @@ export async function renderEditor(main, [kindArg, id]) {
   let t = { kind: kindArg === 'event' ? 'event' : 'tournament', name: '', description: '', location: '', starts_at: null,
             swiss_rounds: 4, top_cut: 8, arena_count: 4, win_score: 7, bo_config: DEFAULT_BO, max_players: null,
             format: 'swiss', unique_parts: true, rated: true, event_type: 'training', fashion_beys: 3,
-            ripper_launches: 3, ripper_scoring: 'best', ripper_deck: null }
+            ripper_launches: 3, ripper_scoring: 'best', ripper_deck: null, ripper_launcher: 'both' }
   // předvolba z kolečka „Založ akci“ (#/new?f=deathmatch, #/new/event?type=meeting&mode=online)
   const qs = new URLSearchParams(location.hash.split('?')[1] || '')
   const preType = !id && t.kind === 'event' && ['training', 'fashion', 'ripper', 'meeting', 'other'].includes(qs.get('type')) ? qs.get('type') : null
@@ -227,6 +227,11 @@ export async function renderEditor(main, [kindArg, id]) {
             <label class="f"><span>Odpalů na hráče</span><input class="input" type="number" min="1" max="10" name="ripper_launches" value="${t.ripper_launches || 3}" ${started ? 'disabled' : ''}></label>
             <label class="f"><span>Arén (= Battle Passů)</span><input class="input" type="number" min="1" max="64" name="rp_arenas" value="${t.arena_count || 1}"></label>
           </div>
+          <fieldset class="f ev-type"><span>Odpaluje se na</span>
+            <div class="seg" role="radiogroup" aria-label="Odpaluje se na">
+              ${[['winder', 'Winderu'], ['string', 'Stringu'], ['both', 'Obojím']].map(([k, l]) => html`<label class="seg-opt"><input type="radio" name="ripper_launcher" value="${k}" ${(t.ripper_launcher || 'both') === k ? 'checked' : ''} ${started ? 'disabled' : ''}><span>${l}</span></label>`)}
+            </div>
+            <div class="hint">U „Obojím“ si hráč může odpalovač měnit i mezi pokusy – judge u každého odpalu zadá, na čem pálil.</div></fieldset>
           <fieldset class="f ev-type"><span>Vítěz podle</span>
             <div class="seg" role="radiogroup" aria-label="Vítěz podle">
               ${[['best', 'Nejsilnější odpal'], ['avg', 'Průměr'], ['sum', 'Součet']].map(([k, l]) => html`<label class="seg-opt"><input type="radio" name="ripper_scoring" value="${k}" ${(t.ripper_scoring || 'best') === k ? 'checked' : ''} ${started ? 'disabled' : ''}><span>${l}</span></label>`)}
@@ -400,7 +405,8 @@ export async function renderEditor(main, [kindArg, id]) {
       if (et === 'ripper') {
         row.arena_count = Math.min(64, Math.max(1, Number(d.rp_arenas) || 1))
         if (!started) {
-          Object.assign(row, { ripper_launches: Math.min(10, Math.max(1, Number(d.ripper_launches) || 3)), ripper_scoring: d.ripper_scoring || 'best' })
+          Object.assign(row, { ripper_launches: Math.min(10, Math.max(1, Number(d.ripper_launches) || 3)), ripper_scoring: d.ripper_scoring || 'best',
+                               ripper_launcher: d.ripper_launcher || 'both' })
           if (d.rp_bey === 'org') {
             if (!rpGet) return toast('Počkej, než se načtou díly.', 'err')
             try { row.ripper_deck = rpGet() } catch (err) { return toast(err.message, 'err') }

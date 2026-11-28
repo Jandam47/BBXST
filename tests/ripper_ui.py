@@ -76,6 +76,7 @@ with sync_playwright() as p:
     org.fill('input[name=location]', 'Klub Deskovka')
     assert org.locator('#f-ripper').is_visible()
     org.fill('input[name=ripper_launches]', '2')
+    assert org.is_checked('input[name=ripper_launcher][value=both]')
     org.fill('input[name=rp_arenas]', '2')
     org.check('input[name=rp_bey][value=org]'); org.wait_for_selector('#rp-deck [data-deck]')
     shot(org, 'rp_01_new')
@@ -126,7 +127,9 @@ with sync_playwright() as p:
     jp.evaluate('window.__launch(25000)'); jp.wait_for_selector('.rpRpm.sus')
     assert 'Podezřelé' in jp.inner_text('#rpScreen')
     jp.click('#rpRelaunch'); jp.wait_for_selector('.rpRpm.wait')
-    jp.evaluate('window.__launch(14500)'); jp.wait_for_selector('#rpClean:not([disabled])')
+    jp.evaluate('window.__launch(14500)'); jp.wait_for_selector('.rpLseg')
+    assert jp.is_disabled('#rpClean') and 'Vyber, na čem' in jp.inner_text('#rpScreen')
+    jp.click('.rpLopt[data-l=string]'); jp.wait_for_selector('#rpClean:not([disabled])')
     assert '14 500' in jp.inner_text('.rpRpm')
     jp.wait_for_timeout(2400); shot(jp, 'rp_05_bbxst_launch', False)
     jp.click('#rpClean'); jp.wait_for_function("document.querySelector('.rpAtt').textContent.includes('POKUS 2')")
@@ -135,7 +138,7 @@ with sync_playwright() as p:
         jp.click('#rpWarn'); jp.wait_for_timeout(400)
         if i < 2: assert jp.locator('.rpWarn b').count() == i + 1
     jp.wait_for_selector('#rpSend')
-    assert jp.locator('.rpChip.lost').count() == 1
+    assert jp.locator('.rpChip.lost').count() == 1 and 'S' in jp.inner_text('.rpChip >> nth=0')
     jp.wait_for_timeout(2400); shot(jp, 'rp_06_bbxst_done', False)
     # zpět vrátí ztracený pokus (2 warningy), pak clean
     jp.click('#rpUndo'); jp.click('#jYes'); jp.wait_for_selector('#rpWarn')
@@ -146,6 +149,8 @@ with sync_playwright() as p:
     assert order[1] in jp.inner_text('#jBox')
     shot(jp, 'rp_07_bbxst_next', False)
     jp.click('#rpNext'); jp.wait_for_function(f"document.querySelector('.rpNick')?.textContent === {json.dumps(order[1])}")
+    assert jp.locator('.rpLopt.on').count() == 0          # nový hráč = odpalovač vybrat znovu
+    jp.click('.rpLopt[data-l=winder]')
 
     # ── hráč: Můj Status během akce, arény ──
     go(pl, f'#/t/{t_id}/me'); pl.wait_for_selector('.rp-pass')
@@ -171,6 +176,7 @@ with sync_playwright() as p:
         jp.wait_for_selector('#rpSend'); jp.click('#rpSend')
         if rpms[0] == 9000:
             jp.wait_for_selector('#rpNext'); jp.click('#rpNext'); jp.wait_for_function(f"document.querySelector('.rpNick')?.textContent === {json.dumps(order[2])}")
+            jp.click('.rpLopt[data-l=string]')
         else:
             jp.wait_for_selector('#rpStop'); assert 'Fronta je prázdná' in jp.inner_text('#jBox'); jp.click('#rpStop')
     jp.wait_for_selector('#rpScreen.hidden', state='attached')
