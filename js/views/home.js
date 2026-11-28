@@ -7,6 +7,7 @@ import { DEFAULT_BO, FORMATS, REGIONS } from '../core.js'
 import { trainingForm } from './communities.js'
 import { backupDue } from '../admin.js'
 import { createTree, openCreateWheel } from '../create-wheel.js'
+import { loadParts, deckEditor, bindDeckEditor } from '../parts.js'
 
 export async function renderList(main, _p, ctx) {
   const [all, leads, invites, lastBackup, leagues] = await Promise.all([
@@ -58,7 +59,7 @@ export async function renderList(main, _p, ctx) {
   }
 
   const card = (t) => html`
-    <a class="card t-card ${t.kind === 'event' ? 'is-event' : ''} ${t.event_type === 'fashion' && t.kind === 'event' ? 'is-fashion' : ''} ${t.event_type === 'community' ? 'is-community' : ''} ${['swiss', 'topcut', 'show'].includes(t.status) ? 'is-live' : ''}" href="#/t/${t.id}">
+    <a class="card t-card ${t.kind === 'event' ? 'is-event' : ''} ${t.event_type === 'fashion' && t.kind === 'event' ? 'is-fashion' : ''} ${t.event_type === 'community' ? 'is-community' : ''} ${t.event_type === 'ripper' && t.kind === 'event' ? 'is-ripper' : ''} ${['swiss', 'topcut', 'show'].includes(t.status) ? 'is-live' : ''}" href="#/t/${t.id}">
       <div class="row between"><span class="t-date">${t.starts_at ? `${fmtDate(t.starts_at)} · ${fmtTime(t.starts_at)}` : 'Termín upřesníme'}</span>${statusPill(t)}</div>
       <h3>${t.name}</h3>
       <div class="meta">
@@ -129,10 +130,11 @@ export async function renderEditor(main, [kindArg, id]) {
   }
   let t = { kind: kindArg === 'event' ? 'event' : 'tournament', name: '', description: '', location: '', starts_at: null,
             swiss_rounds: 4, top_cut: 8, arena_count: 4, win_score: 7, bo_config: DEFAULT_BO, max_players: null,
-            format: 'swiss', unique_parts: true, rated: true, event_type: 'training', fashion_beys: 3 }
+            format: 'swiss', unique_parts: true, rated: true, event_type: 'training', fashion_beys: 3,
+            ripper_launches: 3, ripper_scoring: 'best', ripper_deck: null }
   // předvolba z kolečka „Založ akci“ (#/new?f=deathmatch, #/new/event?type=meeting&mode=online)
   const qs = new URLSearchParams(location.hash.split('?')[1] || '')
-  const preType = !id && t.kind === 'event' && ['training', 'fashion', 'meeting', 'other'].includes(qs.get('type')) ? qs.get('type') : null
+  const preType = !id && t.kind === 'event' && ['training', 'fashion', 'ripper', 'meeting', 'other'].includes(qs.get('type')) ? qs.get('type') : null
   if (preType) Object.assign(t, { event_type: preType, meeting_mode: qs.get('mode') === 'online' ? 'online' : 'live', visibility: 'all' })
   // formát (a liga) vybrané v kolečku se v editoru už nepřepínají
   const preF = !id && t.kind === 'tournament' && ['swiss', 'deathmatch'].includes(qs.get('f'))
@@ -174,7 +176,7 @@ export async function renderEditor(main, [kindArg, id]) {
   const title = id ? `Upravit ${isEv ? 'akci' : 'turnaj'}`
     : !isEv ? (t.league_id ? 'Nový ligový turnaj' : t.format === 'deathmatch' ? 'Nový turnaj · Deathmatch' : 'Nový turnaj · Klasika 3v3')
     : preType === 'meeting' ? `Nový meeting · ${online ? 'online' : 'osobně'}`
-    : preType === 'fashion' ? 'Nová fashion show' : preType === 'training' ? 'Nový casual trénink' : 'Nová akce'
+    : preType === 'fashion' ? 'Nová fashion show' : preType === 'ripper' ? 'Nový Ripper' : preType === 'training' ? 'Nový casual trénink' : 'Nová akce'
   const topPreset = [0, 4, 8, 16, 32].includes(t.top_cut) ? String(t.top_cut) : 'custom'
   const bo = { ...DEFAULT_BO, ...(t.bo_config || {}) }
 
@@ -219,7 +221,25 @@ export async function renderEditor(main, [kindArg, id]) {
           <div class="hint" id="ev-hint">${evHint(t.event_type)}</div>
         </fieldset>`}
         <label class="f" id="f-fbeys" ${t.event_type === 'fashion' ? '' : 'hidden'}><span>Kolik beybladů ukáže každý hráč</span>
-          <input class="input" type="number" min="1" max="10" name="fashion_beys" value="${t.fashion_beys || 3}" ${started ? 'disabled' : ''}></label>` : ''}
+          <input class="input" type="number" min="1" max="10" name="fashion_beys" value="${t.fashion_beys || 3}" ${started ? 'disabled' : ''}></label>
+        <div id="f-ripper" class="stack rp-edit" ${t.event_type === 'ripper' ? '' : 'hidden'}>
+          <div class="grid2">
+            <label class="f"><span>Odpalů na hráče</span><input class="input" type="number" min="1" max="10" name="ripper_launches" value="${t.ripper_launches || 3}" ${started ? 'disabled' : ''}></label>
+            <label class="f"><span>Arén (= Battle Passů)</span><input class="input" type="number" min="1" max="64" name="rp_arenas" value="${t.arena_count || 1}"></label>
+          </div>
+          <fieldset class="f ev-type"><span>Vítěz podle</span>
+            <div class="seg" role="radiogroup" aria-label="Vítěz podle">
+              ${[['best', 'Nejsilnější odpal'], ['avg', 'Průměr'], ['sum', 'Součet']].map(([k, l]) => html`<label class="seg-opt"><input type="radio" name="ripper_scoring" value="${k}" ${(t.ripper_scoring || 'best') === k ? 'checked' : ''} ${started ? 'disabled' : ''}><span>${l}</span></label>`)}
+            </div>
+            <div class="hint">Nejsilnější odpal: shodu rozhodne druhý nejlepší. Průměr a součet počítají všechny pokusy (ztracený pokus = 0).</div></fieldset>
+          <fieldset class="f ev-type"><span>Beyblade</span>
+            <div class="seg" role="radiogroup" aria-label="Beyblade">
+              <label class="seg-opt"><input type="radio" name="rp_bey" value="own" ${t.ripper_deck ? '' : 'checked'} ${started ? 'disabled' : ''}><span>Vlastní</span></label>
+              <label class="seg-opt"><input type="radio" name="rp_bey" value="org" ${t.ripper_deck ? 'checked' : ''} ${started ? 'disabled' : ''}><span>Pořadatele</span></label>
+            </div>
+            <div class="hint" id="rp-bey-hint">${t.ripper_deck ? 'Všichni pálí jedním beyem, který půjčuješ u arény.' : 'Každý hráč při přihlášce vyplní beyblade, kterým bude pálit.'}</div></fieldset>
+          <div id="rp-deck" ${t.ripper_deck ? '' : 'hidden'}></div>
+        </div>` : ''}
         <label class="f" id="f-max" ${meet ? 'hidden' : ''}><span>Maximální počet hráčů (nepovinné)</span><input class="input" type="number" min="2" max="512" name="max_players" value="${t.max_players || ''}"></label>
       </div>
       ${preF ? html`<input type="hidden" name="league_id" value="${t.league_id || ''}">` : isEv || !leagues.length ? '' : html`
@@ -293,9 +313,31 @@ export async function renderEditor(main, [kindArg, id]) {
       return trainingForm(leads, leads[0]?.id)
     }
     main.querySelector('#f-fbeys').hidden = el.value !== 'fashion'
+    main.querySelector('#f-ripper').hidden = el.value !== 'ripper'
+    if (el.value === 'ripper') rpDeck()
     main.querySelector('#f-meet').hidden = el.value !== 'meeting'
     main.querySelector('#f-max').hidden = el.value === 'meeting'
     main.querySelector('#ev-hint').textContent = evHint(el.value)
+  })
+  // Ripper: beyblade pořadatele (1 bey z dílů)
+  let rpGet = null
+  const rpDeck = async () => {
+    const box = main.querySelector('#rp-deck')
+    if (!box || box.hidden || rpGet) return
+    mount(box, html`<div class="spinner" aria-label="Načítám díly"></div>`)
+    try {
+      const cat = await loadParts()
+      mount(box, deckEditor(Array.isArray(t.ripper_deck) ? t.ripper_deck : null, 1))
+      rpGet = bindDeckEditor(box.querySelector('[data-deck]'), cat, { distinct: false })
+      if (started) box.querySelectorAll('input,button,select').forEach(x => { x.disabled = true })
+    } catch (err) { mount(box, html`<div class="notice err">Díly se nepodařilo načíst: ${errMsg(err)}</div>`) }
+  }
+  if (t.event_type === 'ripper') rpDeck()
+  on(main, 'change', '[name=rp_bey]', (e, el) => {
+    const org = el.value === 'org'
+    main.querySelector('#rp-deck').hidden = !org
+    main.querySelector('#rp-bey-hint').textContent = org ? 'Všichni pálí jedním beyem, který půjčuješ u arény.' : 'Každý hráč při přihlášce vyplní beyblade, kterým bude pálit.'
+    if (org) rpDeck()
   })
   on(main, 'change', '[name=meeting_mode]', (e, el) => {
     const on_ = el.value === 'online', inp = main.querySelector('#f-loc input')
@@ -355,6 +397,16 @@ export async function renderEditor(main, [kindArg, id]) {
       if (!started) Object.assign(row, { event_type: d.event_type || 'training',
                                          fashion_beys: Math.min(10, Math.max(1, Number(d.fashion_beys) || 3)) })
       const et = started ? t.event_type : (d.event_type || 'training')
+      if (et === 'ripper') {
+        row.arena_count = Math.min(64, Math.max(1, Number(d.rp_arenas) || 1))
+        if (!started) {
+          Object.assign(row, { ripper_launches: Math.min(10, Math.max(1, Number(d.ripper_launches) || 3)), ripper_scoring: d.ripper_scoring || 'best' })
+          if (d.rp_bey === 'org') {
+            if (!rpGet) return toast('Počkej, než se načtou díly.', 'err')
+            try { row.ripper_deck = rpGet() } catch (err) { return toast(err.message, 'err') }
+          } else row.ripper_deck = null
+        }
+      }
       if (et === 'meeting') {
         Object.assign(row, { meeting_mode: d.meeting_mode === 'online' ? 'online' : 'live', visibility: d.visibility === 'staff' ? 'staff' : 'all', max_players: null })
         if (row.meeting_mode === 'online' && row.location && !/^https?:\/\//i.test(row.location)) return toast('Odkaz na online schůzku musí začínat https://', 'err')
@@ -372,6 +424,7 @@ export async function renderEditor(main, [kindArg, id]) {
   })
 }
 
-const evHint = (k) => k === 'meeting' ? 'Setkání osobně nebo online – hráči se jen přihlásí.' : k === 'fashion'
+const evHint = (k) => k === 'meeting' ? 'Setkání osobně nebo online – hráči se jen přihlásí.'
+  : k === 'ripper' ? 'Soutěž v síle odpalu: hráči se seřadí, BBXST je volá k arénám a Battle Pass změří každý odpal.' : k === 'fashion'
   ? 'Soutěž o nejlepší sestavu: hráči se přihlásí s beyblady, design judge je hodnotí a na TV se vyhlásí top 3.'
   : k === 'other' ? 'Cokoliv dalšího – hráči se jen přihlásí.' : 'Trénink – hráči se jen přihlásí, bez výsledků.'

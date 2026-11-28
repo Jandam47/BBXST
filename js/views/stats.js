@@ -5,7 +5,7 @@
 import { rpc, state } from '../supa.js'
 import { html, mount, on } from '../ui.js'
 import { REGIONS } from '../core.js'
-import { STATS, statByKey, fmtSecs, medal, thisSeason } from '../stats.js'
+import { STATS, statByKey, fmtSecs, medal, thisSeason, statVal } from '../stats.js'
 import { myCommunities } from './players.js'
 
 const params = () => new URLSearchParams(location.hash.split('?')[1] || '')
@@ -51,6 +51,8 @@ export async function render(main, _p, ctx) {
     <span class="grow ellipsis">${x.nick}${st.mode === 'turnaje' && x.region && !st.region ? html` <small class="faint">${x.region}</small>` : ''}</span>
     <b class="num">${val}</b></a>`
 
+  // tajný stat: „???“, dokud ho v aktuálním výběru nikdo nemá
+  const hidden = (s) => s.secret && !(data?.counters?.[s.key] || []).length
   const gameRow = (g, i, kind) => {
     const mine = g.w_user === state.user?.id || (kind === 'tyt' && g.l_user === state.user?.id)
     return html`<a class="st-row ${mine ? 'me' : ''}" href="#/t/${g.tournament_id}">
@@ -69,13 +71,13 @@ export async function render(main, _p, ctx) {
       const list = (data?.counters?.[s.key] || []).slice(0, st.n)
       const me = data?.me?.[s.key]
       const inTop = list.some(x => x.user === state.user?.id)
-      body = html`${list.length ? list.map(x => row(x, x.value)) : html`<p class="st-empty">Zatím ho nikdo nemá.</p>`}
-        ${me && !inTop ? html`<div class="st-row me st-mine"><span class="st-rank">${me.rank}.</span><span class="grow">Ty</span><b class="num">${me.value}</b></div>` : ''}`
+      body = html`${list.length ? list.map(x => row(x, statVal(s, x.value))) : html`<p class="st-empty">${hidden(s) ? 'Tajný stat – odhalí se, až ho někdo získá.' : 'Zatím ho nikdo nemá.'}</p>`}
+        ${me && !inTop ? html`<div class="st-row me st-mine"><span class="st-rank">${me.rank}.</span><span class="grow">Ty</span><b class="num">${statVal(s, me.value)}</b></div>` : ''}`
     }
     return html`<section class="card st-card" data-stat="${s.key}">
-      <header class="st-head"><span class="st-ico" aria-hidden="true">${s.icon}</span>
-        <div class="grow"><h3>${s.name}</h3><div class="small muted">${s.desc}</div></div>
-        ${st.stat ? '' : html`<button class="btn sm ghost" data-only="${s.key}" aria-label="Ukázat top 10 – ${s.name}">Top 10</button>`}</header>
+      <header class="st-head"><span class="st-ico" aria-hidden="true">${hidden(s) ? '?' : s.icon}</span>
+        <div class="grow"><h3>${hidden(s) ? '???' : s.name}</h3><div class="small muted">${hidden(s) ? 'Tajný stat' : s.desc}</div></div>
+        ${st.stat ? '' : html`<button class="btn sm ghost" data-only="${s.key}" aria-label="Ukázat top 10 – ${hidden(s) ? 'tajný stat' : s.name}">Top 10</button>`}</header>
       <div class="st-list">${body}</div></section>`
   }
 
@@ -86,7 +88,7 @@ export async function render(main, _p, ctx) {
     mount(main, html`
       <h1 style="margin-top:14px">Stats ladder</h1>
       <p class="muted small" style="margin-top:4px">${st.mode === 'turnaje'
-        ? 'Stats ze skončených turnajů a lig. Sezóna běží od 1. ledna.'
+        ? 'Stats ze skončených turnajů, lig a Ripperů. Sezóna běží od 1. ledna.'
         : html`Stats z komunitních tréninků – <b>${comm?.name || ''}</b>.`}</p>
       ${comms.length ? html`<div class="seg" role="tablist" style="margin-top:12px">
         <button type="button" role="tab" data-mode="turnaje" class="${st.mode === 'turnaje' ? 'on' : ''}" aria-selected="${st.mode === 'turnaje'}">Turnaje</button>
@@ -107,7 +109,7 @@ export async function render(main, _p, ctx) {
               ${leagues.map(l => html`<option value="${l.id}" ${st.league === l.id ? 'selected' : ''}>${l.name}</option>`)}</select></label>` : ''}` : ''}
         <label class="f"><span>Stat</span>
           <select class="input" data-f="stat"><option value="">Všechny stats</option>
-            ${STATS.filter(s => st.mode === 'turnaje' || s.community).map(s => html`<option value="${s.key}" ${st.stat === s.key ? 'selected' : ''}>${s.name}</option>`)}</select></label>
+            ${STATS.filter(s => st.mode === 'turnaje' || s.community).map(s => html`<option value="${s.key}" ${st.stat === s.key ? 'selected' : ''}>${hidden(s) ? '???' : s.name}</option>`)}</select></label>
       </div>
       <div class="seg sm" role="radiogroup" aria-label="Kolik míst ukázat" style="margin-top:10px">
         <button type="button" data-n="3" class="${st.n === 3 ? 'on' : ''}" aria-pressed="${st.n === 3}">Top 3</button>

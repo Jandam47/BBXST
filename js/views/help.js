@@ -128,6 +128,15 @@ const S = [
       <li>Skončený nebo zrušený trénink může leader nebo zástupce <b>smazat</b> (tlačítko v archivu tréninku). Smažou se i všechny jeho souboje – zmizí z historie, comb, mety komunity, Standings i stats. Nejde to vrátit.</li>
       <li><b>Standings z tréninků</b> (Hráči → Trénink, nebo odkaz na stránce komunity) vidí jen členové komunity: pořadí jen ze soubojů na jejích trénincích – výhry, úspěšnost nebo body, za celé období, 90 nebo 30 dní.</li>
     </ul>`],
+  ['ripper', 'Ripper – soutěž v síle odpalu', html`
+    <ul>
+      <li>Ripper zakládá organizátor v kolečku <b>Založ akci → Ripper</b>: počet odpalů na hráče, počet arén (každá aréna = judge s BBXST a Battle Passem), maximum hráčů, vítěz podle <b>nejsilnějšího odpalu</b> (shodu rozhodne druhý nejlepší), průměru nebo součtu, a beyblade – <b>vlastní</b> (hráč ho vyplní v přihlášce) nebo <b>pořadatele</b> (půjčuje se u arény).</li>
+      <li>Po spuštění se hráči náhodně seřadí do jedné fronty. Kdo je na řadě, toho judge zavolá k volné aréně – přijde mu upozornění „Jdi k aréně N“ a v Můj Status vidí, kolikátý ve frontě je.</li>
+      <li><b>Judge</b>: v BBXST tahací JUDGE → VYBRAT ZÁPAS → „⚡ Ripper“ (nebo v akci záložka Judge), vybere arénu a připojí Battle Pass. Po odpalu se ukáže síla: <b>CLEAN</b> = platí, <b>RELAUNCH</b> = podezřelé měření, pálí se znovu bez trestu, <b>WARNING</b> = není clean launch; <b>3× warning = pokus propadá (0)</b>. ZPĚT vrátí poslední záznam, NEPŘIŠEL pošle hráče na konec fronty. Po všech pokusech ODESLAT VÝSLEDEK a BBXST nabídne dalšího hráče.</li>
+      <li>Clean launch: žádný shroud, bey zůstane v aréně a nerozpadne se při prvním dopadu. Skončí-li po clean launchi v kapse, platí.</li>
+      <li>V akci záložka <b>Arény</b> ukazuje, kdo u které arény pálí, frontu a průběžné pořadí; TV totéž na velké obrazovce. Organizátor pak v Řízení <b>vyhlásí best rippera</b>.</li>
+      <li>Ze skončených Ripperů se počítají Stats: <b>Iron arms</b> (nejsilnější odpal), <b>Gentle</b> (nejslabší clean odpal) a jeden tajný.</li>
+    </ul>`],
   ['chat', 'Komunikace: chat, ankety, dotazy', html`
     <ul>
       <li>Záložka <b>Komunikace</b> dole otevře kolečko: Chat, Ankety, Nápověda a Dotazy a připomínky. Žluté číslo na záložce i na výseči ukazuje, kde je něco nového: nepřečtené místnosti v chatu, ankety, ve kterých jsi ještě nehlasoval, a nová odpověď na tvůj dotaz. Co si přečteš, zhasne na všech zařízeních, kde jsi přihlášený.</li>

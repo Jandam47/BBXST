@@ -2,6 +2,8 @@
 //  Stats (36): seznam statů, názvy a vysvětlení (podle Adamovy tabulky Stats.xlsx)
 //  kind 'count' = počítadlo (hodnota na hráče), 'record' = rekordní hry (Blitzkrieg / T.Y.T.)
 //  community = počítá se i v komunitním ladderu (tréninky)
+//  unit = jednotka hodnoty (RPM), low = vede nejnižší hodnota, secret = „???“, dokud ho nikdo nezíská
+//  Ripper (47): iron_arms, gentle, tornado – jen ze skončených Ripperů
 // ════════════════════════════════════════════════════════════════
 export const STATS = [
   { key: 'breakdancer', name: 'Breakdancer', desc: 'Spin finish dané soupeřům', kind: 'count', icon: 'S', community: true },
@@ -17,7 +19,12 @@ export const STATS = [
   { key: 'rickety', name: 'Rickety', desc: 'Kolikrát se hráčův vlastní beyblade rozpadl (dostal Burst)', kind: 'count', icon: '✕', community: true },
   { key: 'tyt', name: 'T.Y.T.', desc: 'Nejdelší hry turnajů', kind: 'record', icon: '⌛' },
   { key: 'no_rod', name: 'No rod???', desc: 'Turnaje odehrané bez Wizard Rod v decku', kind: 'count', icon: '?' },
+  { key: 'iron_arms', name: 'Iron arms', desc: 'Nejsilnější clean odpal na Ripperu', kind: 'count', icon: '⇈', unit: 'RPM' },
+  { key: 'gentle', name: 'Gentle', desc: 'Nejslabší clean odpal na Ripperu – vede nejnižší', kind: 'count', icon: '⇊', unit: 'RPM', low: true },
+  { key: 'tornado', name: 'Tornado summoner', desc: 'Odpaly přes 14 000 RPM na Ripperu', kind: 'count', icon: '≋', secret: true },
 ]
+// hodnota se jednotkou (RPM s mezerou po tisících)
+export const statVal = (s, v) => s?.unit === 'RPM' ? `${String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} RPM` : String(v)
 export const statByKey = (k) => STATS.find(s => s.key === k)
 
 export const fmtSecs = (s) => {

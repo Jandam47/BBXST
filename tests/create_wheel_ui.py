@@ -35,7 +35,7 @@ with sync_playwright() as p:
     # organizátor: Casual, Fashion, Turnaje
     org = ctx(b, 'org@test.cz')
     org.click('[data-act=create]'); org.wait_for_selector('.cw-wheel')
-    assert labels(org) == ['Casual', 'Fashion', 'Turnaje'], labels(org)
+    assert labels(org) == ['Casual', 'Fashion', 'Ripper', 'Turnaje'], labels(org)
     org.wait_for_timeout(300); org.screenshot(path=OUT + '240_wheel_root.png')
     org.click('.cw-sec[aria-label^="Casual"]'); org.wait_for_function("() => document.querySelector('.cw-title').textContent === 'Casual'")
     assert labels(org) == ['Casual trénink', 'Meeting'], labels(org)   # Org nevede komunitu → trénink rovnou casual

@@ -9,6 +9,7 @@ import { renderManage } from './manage.js'
 import { icon } from '../icons.js'
 import * as Fashion from './fashion.js'
 import * as Training from './training.js'
+import * as Ripper from './ripper.js'
 import { loadParts, deckEditor, bindDeckEditor } from '../parts.js'
 import { STATS, fmtSecs } from '../stats.js'
 import { customOn, customize } from '../tvlayout.js'
@@ -126,6 +127,7 @@ export async function render(main, [id, tabArg]) {
   const k = await kindOf(id)
   if (Fashion.isFashion(k)) return Fashion.render(main, [id, tabArg])
   if (Training.isTraining(k)) return Training.render(main, [id, tabArg])
+  if (Ripper.isRipper(k)) return Ripper.render(main, [id, tabArg])
   let d = await load(id)
   if (!d.t) { mount(main, html`<div class="empty"><h2>Turnaj nenalezen</h2><a class="btn" href="#/">Zpět</a></div>`); return }
 
@@ -713,6 +715,7 @@ export async function renderTV(main, [id]) {
   const k = await kindOf(id)
   if (Fashion.isFashion(k)) return Fashion.renderTV(main, [id])
   if (Training.isTraining(k)) return Training.renderTV(main, [id])
+  if (Ripper.isRipper(k)) return Ripper.renderTV(main, [id])
   // vlastní rozložení okének (jen v tomhle zařízení) kreslí Živě – sdílí s ním data i dění
   if (customOn()) return (await import('./live.js')).renderTV(main, [id])
   document.body.classList.add('tv')

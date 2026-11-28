@@ -670,6 +670,47 @@ body.bp-on .bpShot { display: flex; }
 @keyframes bpFlash { 0% { transform: translateX(-50%) scale(1.5); filter: brightness(2); } 100% { transform: translateX(-50%) scale(1); filter: none; } }
 .qr-btn.bp { background: linear-gradient(135deg, #1c0a30, #2a0f45); color: #d9a8ff; border: 1px solid rgba(199,125,255,0.45); box-shadow: 0 0 14px rgba(199,125,255,0.2); }
 #bpStats > h3 { text-align: center; }
+/* ═════════════ RIPPER – judge u arény (soutěž v síle odpalu) ═════════════ */
+.rpScreen { position: fixed; inset: 0; z-index: 200; background: radial-gradient(120% 80% at 50% 0%, rgba(199,125,255,0.14), rgba(2,6,9,0) 60%), #020609;
+  display: flex; flex-direction: column; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom)); overflow: auto; font-family: 'Rajdhani', sans-serif; color: white; }
+.rpScreen.hidden { display: none; }
+body.rp-on .overlay { z-index: 215; }
+.rpTop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rpTop .rpInfo { flex: 1; min-width: 0; font-family: 'Orbitron', monospace; font-size: 11px; letter-spacing: 2px; color: #d9a8ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rpTop .qr-btn { padding: 8px 12px; font-size: 10px; }
+.rpBp { font-family: 'Orbitron', monospace; font-size: 10px; letter-spacing: 1px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(199,125,255,0.45); background: #12081c; color: #d9a8ff; cursor: pointer; }
+.rpBp.on { background: #2a0f45; color: white; border-color: #c77dff; }
+.rpBp.off { border-color: var(--red); color: var(--red); animation: rpBlink 1.2s infinite; }
+@keyframes rpBlink { 50% { opacity: .45; } }
+.rpMain { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: center; min-height: 0; }
+.rpWho { display: grid; gap: 6px; align-content: center; min-width: 0; }
+.rpNick { font-family: 'Orbitron', monospace; font-weight: 900; font-size: clamp(22px, 5vw, 40px); line-height: 1.05; overflow-wrap: anywhere; }
+.rpBey { color: rgba(200,240,255,0.7); font-size: 16px; }
+.rpAtt { font-family: 'Orbitron', monospace; font-size: 12px; letter-spacing: 2px; color: var(--gold); }
+.rpWarn { font-size: 18px; letter-spacing: 4px; color: rgba(255,255,255,0.25); } .rpWarn b { color: #ffb020; }
+.rpChips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rpChip { font-family: 'Orbitron', monospace; font-size: 14px; min-width: 70px; text-align: center; padding: 6px 8px; border-radius: 8px; background: #0a1520; border: 1px solid #1a3a4a; }
+.rpChip.wait { color: rgba(200,240,255,0.35); border-style: dashed; } .rpChip.now { border-color: var(--gold); color: var(--gold); }
+.rpChip.lost { color: var(--red); border-color: rgba(255,34,68,0.5); text-decoration: line-through; } .rpChip.top { border-color: var(--gold); }
+.rpMeter { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.rpRpm { font-family: 'Orbitron', monospace; font-weight: 900; font-size: clamp(40px, 11vw, 96px); line-height: 1; color: white; text-shadow: 0 0 26px rgba(199,125,255,0.8); }
+.rpRpm.wait { font-size: clamp(14px, 3vw, 20px); letter-spacing: 3px; color: #c77dff; text-shadow: none; animation: rpBlink 1.6s infinite; }
+.rpRpm.sus { color: #ffb020; text-shadow: 0 0 26px rgba(255,176,32,0.7); }
+.rpUnit { font-family: 'Orbitron', monospace; font-size: 11px; letter-spacing: 3px; color: rgba(200,240,255,0.6); }
+.rpSus { color: #ffb020; font-size: 15px; }
+.rpBtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.rpBtns .qr-btn { flex: 1; min-width: 110px; padding: 14px 10px; font-size: 12px; }
+.qr-btn.rpClean { background: linear-gradient(135deg, #00331f, #005a36); color: var(--green); border: 1px solid rgba(0,255,157,0.45); box-shadow: 0 0 14px rgba(0,255,157,0.2); }
+.qr-btn.rpWarnB { background: #241500; color: #ffb020; border: 1px solid rgba(255,176,32,0.45); }
+.qr-btn:disabled { opacity: .35; cursor: default; }
+.rpIdle { flex: 1; display: grid; place-items: center; text-align: center; gap: 10px; }
+.rpIdle h2 { font-family: 'Orbitron', monospace; font-size: clamp(18px, 4vw, 28px); letter-spacing: 3px; color: #d9a8ff; }
+.rpIdle p { color: rgba(200,240,255,0.75); font-size: 18px; }
+.rpTiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.rpTile { padding: 12px; border-radius: 12px; background: #0a1520; border: 1px solid #1a3a4a; color: white; text-align: left; cursor: pointer; font-family: 'Rajdhani', sans-serif; display: grid; gap: 4px; }
+.rpTile b { font-family: 'Orbitron', monospace; font-size: 12px; letter-spacing: 2px; color: #d9a8ff; }
+.rpTile.busy { border-color: rgba(255,215,0,0.5); } .rpTile.mine { border-color: var(--gold); box-shadow: 0 0 14px rgba(255,215,0,0.25); }
+@media (orientation: portrait) { .rpMain { grid-template-columns: 1fr; } }
 .bpTiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 10px; }
 .bpTile { background: #0a1520; border: 1px solid #1a3a4a; border-radius: 12px; padding: 8px 6px; text-align: center; }
 .bpTile small { display: block; font-size: 11px; letter-spacing: 1px; color: rgba(200,240,255,0.6); }
@@ -1167,6 +1208,7 @@ body.judge.has-match.can-swap .swapBtn, body.training.has-tmatch.can-swap .swapB
   <button class="judgeBtn drawBtn" onclick="openPicker(0, 0)">= REMÍZA</button>
   <button class="judgeBtn" id="trainBtnBar" onclick="trPrimary()">HRÁČI</button>
 </div>
+<div class="rpScreen hidden" id="rpScreen" role="dialog" aria-label="Ripper – judge u arény"></div>
 <div class="trOverlay hidden" id="trCircle"></div>
 <div class="trOverlay hidden" id="trSetup"></div>
 <div class="trOverlay hidden" id="trWheel"></div>
@@ -2236,19 +2278,24 @@ async function openManualMatch(pre = {}) {
     const { data: ts, error: e1 } = await sb.from("tournaments").select("id,name,arena_count,status")
       .in("status", ["swiss", "topcut"]).order("started_at", { ascending: false })
     if (e1) throw e1
-    if (!ts.length) return jAlert("Teď neběží žádný turnaj.")
+    const rps = await rpc("ripper_live_events").catch(() => [])
+    if (!ts.length && !rps.length) return jAlert("Teď neběží žádný turnaj.")
+    if (!ts.length) { jHide(); return rps.length === 1 ? rpOpen(rps[0].id) : rpPickEvent(rps) }
     let tId = pre.tournament_id || lastTournamentId || ts[0].id
     if (!ts.some(t => t.id === tId)) tId = ts[0].id
     // „moje“ aréna = ta, kde právě řídím rozehraný zápas
     const myArena = () => arenas.find(a => a.queue[0]?.status === "live" && a.queue[0]?.judge_id === meId)?.no
     let arenas = [], arena = pre.arena || null, sel = 0
 
-    const tSelect = () => ts.length > 1
-      ? `<select id="mT">${ts.map(x => `<option value="${x.id}" ${x.id === tId ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`
+    const tSelect = () => ts.length + rps.length > 1
+      ? `<select id="mT">${ts.map(x => `<option value="${x.id}" ${x.id === tId ? "selected" : ""}>${esc(x.name)}</option>`).join("")}${rps.map(x => `<option value="rp:${x.id}">⚡ Ripper · ${esc(x.name)}</option>`).join("")}</select>`
       : `<p class="mTname">${esc(ts[0].name)}</p>`
     const bindT = () => {
       const el = document.getElementById("mT")
-      if (el) el.onchange = (e) => { tId = e.target.value; arena = null; loadAll() }
+      if (el) el.onchange = (e) => {
+        if (e.target.value.startsWith("rp:")) { stopArenaPoll(); jHide(); return rpOpen(e.target.value.slice(3)) }
+        tId = e.target.value; arena = null; loadAll()
+      }
     }
 
     // přehled všech arén
@@ -3428,6 +3475,7 @@ function bpLabel(rpm) {
 function bpState(on) {
   bp.on = on
   document.body.classList.toggle("bp-on", on)
+  if (typeof rp !== "undefined" && rp.active) rpDraw()
   if (on) { const last = bpSession()[0]; bpLabel(last && Date.now() - last.t < 10 * 60e3 ? last.rpm : null) }
 }
 function bpOnData(dv) {
@@ -3450,6 +3498,7 @@ function bpOnData(dv) {
       bp.expect = false
       const rpm = bp.mem[bp.mem.length - 1]
       bpSaveShot(rpm); bpLabel(rpm)
+      if (rp.active) rpOnLaunch(rpm)
       if (vibrateEnabled) navigator.vibrate?.(60)
       if (!document.getElementById("jOverlay").classList.contains("hidden") && document.getElementById("bpStats")) bpStats()
     }
@@ -3544,6 +3593,215 @@ function bpStats() {
   }
   btn.addEventListener("pointerup", () => end(true))
   btn.addEventListener("pointercancel", () => end(false))
+})()
+
+
+/* ═════════════════════════════════════════════
+   RIPPER (47) – judge u arény: Battle Pass změří odpal → CLEAN / RELAUNCH / WARNING (3× = pokus propadá)
+   ripper_call (další z fronty, push hráči) · ripper_shot · ripper_undo · ripper_finish_run · ripper_skip
+   bbxst.html?ripper=<id> z BBXU, nebo Judge → VYBRAT ZÁPAS → „⚡ Ripper“. Rozpracovaný hráč se obnoví (ripper_my_run).
+═════════════════════════════════════════════ */
+const RP_KEY = "bbxst_ripper"
+const rp = { active: false, t: null, name: "", arena: null, arenas: 1, run: null, pending: null, cid: null, busy: false, queue: null }
+const rpFmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")
+const rpSus = (v) => v < 1000 || v > 20000          // podezřelé měření → spíš RELAUNCH
+const rpUid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ Math.random() * 16 >> c / 4).toString(16)))
+function rpSave() { try { rp.active ? localStorage.setItem(RP_KEY, JSON.stringify({ t: rp.t, arena: rp.arena })) : localStorage.removeItem(RP_KEY) } catch {} }
+function rpErr(e) {
+  const m = isNetErr(e) ? "Bez připojení – zkus to znovu, odpal zůstává čekat." : (e?.message || String(e))
+  jShow(`<h3>RIPPER</h3><p>${esc(m)}</p><div class="jRow"><button class="qr-btn confirm" onclick="jHide()">OK</button></div>`)
+  if (/judguje někdo jiný|už u arény není|neběží/.test(m)) { rp.run = null; rp.pending = null; rpDraw() }
+}
+
+async function rpPickEvent(list) {
+  jShow(`<h3>RIPPER</h3><div class="aTiles">${list.map(x => `<button class="aTile" data-rp="${x.id}"><span class="tNo">⚡ ${esc(x.name)}</span><span class="tMeta">${x.arena_count} arén</span></button>`).join("")}</div>
+    <div class="jRow"><button class="qr-btn cancel" onclick="jHide()">ZAVŘÍT</button></div>`, "wide")
+  document.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { jHide(); rpOpen(b.dataset.rp) })
+}
+
+// výběr arény (dlaždice s tím, kdo u ní pálí)
+async function rpOpen(tId) {
+  if (!judgeMode && !(await enterJudge(true))) return
+  jShow(`<h3>RIPPER</h3><p>Načítám arény…</p>`)
+  let s
+  try { s = await rpc("ripper_state", { p_tournament: tId }) } catch (e) { return rpErr(e) }
+  if (s.event.status !== "show") return jAlert(s.event.status === "registration" ? "Ripper ještě nezačal – organizátor ho spustí v BBXU." : "Ripper už skončil.")
+  rp.t = tId; rp.name = s.event.name; rp.arenas = s.event.arena_count
+  const mine = await rpc("ripper_my_run", { p_tournament: tId }).catch(() => null)
+  if (mine) { jHide(); return rpShow(mine) }
+  const busy = new Map(s.players.filter(p => p.run?.status === "live").map(p => [p.run.arena, p]))
+  const left = s.queue.length
+  jShow(`<h3>RIPPER · VYBER ARÉNU</h3><p class="mTname">${esc(s.event.name)}</p>
+    <div class="rpTiles">${Array.from({ length: s.event.arena_count }, (_, i) => i + 1).map(no => {
+      const p = busy.get(no)
+      return `<button class="rpTile ${p ? "busy" : ""}" data-a="${no}"><b>ARÉNA ${no}</b><span>${p ? `${esc(p.nick)}${p.run.judge_nick ? ` · ${esc(p.run.judge_nick)}` : ""}` : "volná"}</span></button>`
+    }).join("")}</div>
+    <p style="margin-top:10px">Ve frontě ${left} · ${s.players.filter(p => p.run?.status === "done").length} odpáleno</p>
+    <div class="jRow"><button class="qr-btn cancel" onclick="jHide()">ZAVŘÍT</button></div>`, "wide")
+  document.querySelectorAll(".rpTile").forEach(b => b.onclick = async () => {
+    const no = Number(b.dataset.a), p = busy.get(no)
+    if (p && !await jConfirm(`U arény ${no} je <b>${esc(p.nick)}</b>${p.run.judge_nick ? ` (judge ${esc(p.run.judge_nick)})` : ""}. Převzít ho?`, "PŘEVZÍT")) return
+    jHide(); rp.arena = no; rpCall()
+  })
+}
+
+// další hráč z fronty na mou arénu
+async function rpCall() {
+  if (rp.busy) return
+  rp.busy = true
+  try {
+    const r = await rpc("ripper_call", { p_tournament: rp.t, p_arena: rp.arena })
+    rp.active = true; rpSave()
+    if (r) return rpShow(r, true)
+    rp.run = null; rp.pending = null
+    const s = await rpc("ripper_state", { p_tournament: rp.t }).catch(() => null)
+    rp.queue = s ? { left: s.queue.length, live: s.players.filter(p => p.run?.status === "live").length } : null
+    rpDraw()
+  } catch (e) { rpErr(e) } finally { rp.busy = false }
+}
+
+function rpShow(run, called) {
+  rp.active = true; rp.t = run.tournament_id; rp.name = run.event || rp.name; rp.arena = run.arena
+  rp.run = run; rp.pending = null; rp.cid = null
+  rpSave(); rpDraw()
+  if (called && run.done === 0 && vibrateEnabled) navigator.vibrate?.([60, 60, 60])
+}
+
+function rpOnLaunch(rpm) {
+  if (!rp.active || !rp.run || rp.run.done >= rp.run.launches) return
+  rp.pending = rpm; rp.cid = rpUid()
+  rpDraw()
+}
+
+async function rpAct(kind) {
+  if (rp.busy || !rp.run) return
+  rp.busy = true; rpDraw()
+  try {
+    if (kind === "clean") {
+      if (rp.pending == null) return
+      rp.run = await rpc("ripper_shot", { p_run: rp.run.id, p_kind: "clean", p_rpm: rp.pending, p_client: rp.cid })
+      rp.pending = null; rp.cid = null
+    } else if (kind === "warn") {
+      const before = rp.run.done
+      rp.run = await rpc("ripper_shot", { p_run: rp.run.id, p_kind: "warn", p_rpm: null, p_client: rp.cid || rpUid() })
+      rp.pending = null; rp.cid = null
+      if (rp.run.done > before) showOverlay("3× WARNING – POKUS PROPADÁ", "xtreme")
+    } else if (kind === "relaunch") {
+      rp.pending = null; rp.cid = null
+    } else if (kind === "undo") {
+      if (!await jConfirm("Vrátit poslední záznam (odpal nebo warning)?", "VRÁTIT")) return
+      rp.run = await rpc("ripper_undo", { p_run: rp.run.id }); rp.pending = null
+    }
+  } catch (e) { rpErr(e) } finally { rp.busy = false; rpDraw() }
+}
+
+async function rpSend() {
+  if (rp.busy || !rp.run) return
+  rp.busy = true
+  try {
+    const nick = rp.run.nick
+    const r = await rpc("ripper_finish_run", { p_run: rp.run.id })
+    rp.run = null; rp.pending = null; rpDraw()
+    if (vibrateEnabled) navigator.vibrate?.(80)
+    const nx = r?.next
+    jShow(`<h3>ARÉNA ${rp.arena} · ODESLÁNO</h3><p>Výsledek hráče <b>${esc(nick)}</b> je uložený.</p>
+      <p>${nx ? `Další na řadě: <b style="color:#d9a8ff">${esc(nx.nick)}</b>` : "Fronta je prázdná."}</p>
+      <div class="jRow"><button class="qr-btn cancel" id="rpStop">KONEC</button>
+      ${nx ? `<button class="qr-btn bp" id="rpNext">JUDGOVAT DALŠÍHO</button>` : `<button class="qr-btn confirm" onclick="jHide()">OK</button>`}</div>`)
+    document.getElementById("rpStop").onclick = () => { jHide(); rpExit() }
+    const nb = document.getElementById("rpNext")
+    if (nb) nb.onclick = () => { jHide(); rpCall() }
+  } catch (e) { rpErr(e) } finally { rp.busy = false; rpDraw() }
+}
+
+async function rpSkip() {
+  if (!rp.run) return
+  if (!await jConfirm(`<b>${esc(rp.run.nick)}</b> nepřišel? Půjde na konec fronty a zavolá se další hráč.`, "PŘESKOČIT")) return
+  try { await rpc("ripper_skip", { p_run: rp.run.id }); rp.run = null; rpCall() } catch (e) { rpErr(e) }
+}
+
+async function rpExit() {
+  if (rp.run && rp.run.done > 0 && rp.run.done < rp.run.launches &&
+      !await jConfirm("Hráč ještě nemá všechny pokusy. Odejít? Zůstane u arény a dokončit ho můžeš ty nebo jiný judge.", "ODEJÍT")) return
+  rp.active = false; rp.run = null; rp.pending = null; rpSave()
+  rpDraw()
+}
+
+function rpDraw() {
+  const el = document.getElementById("rpScreen")
+  document.body.classList.toggle("rp-on", rp.active)
+  if (!rp.active) { el.classList.add("hidden"); return }
+  el.classList.remove("hidden")
+  const bpBtn = `<button class="rpBp ${bp.on ? "on" : "off"}" id="rpBpBtn">${bp.on ? `BATTLE PASS${bp.battery != null ? " · " + bpBatt() : ""}` : "PŘIPOJ BATTLE PASS"}</button>`
+  const top = `<div class="rpTop"><button class="qr-btn cancel" id="rpBack">◂ ZPĚT</button>
+    <div class="rpInfo">⚡ RIPPER · ${esc(rp.name)} · ARÉNA ${rp.arena}${rp.run?.judge_nick ? " · " + esc(rp.run.judge_nick) : ""}</div>${bpBtn}</div>`
+  const r = rp.run
+  if (!r) {
+    const q = rp.queue
+    el.innerHTML = top + `<div class="rpIdle"><div><h2>ARÉNA ${rp.arena} · VOLNÁ</h2>
+      <p>${q ? (q.left ? `Ve frontě čeká ${q.left}.` : q.live ? "Fronta je prázdná – u ostatních arén se ještě pálí." : "Všichni odpálili. Organizátor teď vyhlásí best rippera.") : ""}</p>
+      <div class="jRow"><button class="qr-btn cancel" id="rpArena">JINÁ ARÉNA</button><button class="qr-btn bp" id="rpCallBtn">ZAVOLAT DALŠÍHO</button></div></div></div>`
+  } else {
+    const res = new Map(r.shots.filter(s => s.kind !== "warn").map(s => [s.attempt, s]))
+    const best = Math.max(0, ...r.shots.filter(s => s.kind === "clean").map(s => s.rpm))
+    const cur = r.done + 1, all = r.done >= r.launches
+    const chips = Array.from({ length: r.launches }, (_, i) => {
+      const s = res.get(i + 1)
+      const cls = !s ? (i + 1 === cur ? "now" : "wait") : s.kind === "lost" ? "lost" : s.rpm === best ? "top" : ""
+      return `<span class="rpChip ${cls}">${s ? (s.kind === "lost" ? "0" : rpFmt(s.rpm)) : "—"}</span>`
+    }).join("")
+    const p = rp.pending
+    const meter = all ? `<div class="rpRpm wait" style="animation:none;color:var(--green)">VŠECHNY POKUSY HOTOVÉ</div>`
+      : p != null ? `<div class="rpRpm ${rpSus(p) ? "sus" : ""}">${rpFmt(p)}</div><div class="rpUnit">RPM</div>${rpSus(p) ? `<div class="rpSus">Podezřelé měření – zvaž RELAUNCH</div>` : ""}`
+      : `<div class="rpRpm wait">${bp.on ? "ČEKÁM NA ODPAL…" : "PŘIPOJ BATTLE PASS"}</div>`
+    const btns = all
+      ? `<button class="qr-btn cancel" id="rpUndo" ${r.shots.length ? "" : "disabled"}>↶ ZPĚT</button><button class="qr-btn rpClean" id="rpSend">ODESLAT VÝSLEDEK</button>`
+      : `<button class="qr-btn cancel" id="rpUndo" ${r.shots.length ? "" : "disabled"}>↶ ZPĚT</button>
+         <button class="qr-btn rpWarnB" id="rpWarn">⚠ WARNING</button>
+         <button class="qr-btn bp" id="rpRelaunch" ${p != null ? "" : "disabled"}>↺ RELAUNCH</button>
+         <button class="qr-btn rpClean" id="rpClean" ${p != null ? "" : "disabled"}>✓ CLEAN</button>`
+    el.innerHTML = top + `<div class="rpMain">
+      <div class="rpWho"><div class="rpNick">${esc(r.nick)}</div>${r.bey ? `<div class="rpBey">${esc(r.bey)}</div>` : ""}
+        <div class="rpAtt">${all ? `HOTOVO · ${r.launches}/${r.launches}` : `POKUS ${cur} / ${r.launches}`}</div>
+        ${all ? "" : `<div class="rpWarn" aria-label="Warningy: ${r.warns} ze 3">${[0, 1, 2].map(i => i < r.warns ? "<b>⚠</b>" : "○").join(" ")}</div>`}
+        <div class="rpChips">${chips}</div>
+        ${r.done === 0 && !r.shots.length ? `<button class="qr-btn cancel" id="rpSkip" style="justify-self:start;margin-top:6px">NEPŘIŠEL</button>` : ""}</div>
+      <div class="rpMeter">${meter}</div></div>
+      <div class="rpBtns">${btns}</div>`
+  }
+  const on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn }
+  on("rpBack", rpExit)
+  on("rpBpBtn", () => bp.on ? bpMenu() : bpConnect())
+  on("rpCallBtn", rpCall)
+  on("rpArena", () => rpOpen(rp.t))
+  on("rpClean", () => rpAct("clean"))
+  on("rpWarn", () => rpAct("warn"))
+  on("rpRelaunch", () => rpAct("relaunch"))
+  on("rpUndo", () => rpAct("undo"))
+  on("rpSend", rpSend)
+  on("rpSkip", rpSkip)
+  if (rp.busy) el.querySelectorAll(".rpBtns .qr-btn").forEach(b => { b.disabled = true })
+}
+
+/* otevření z BBXU (bbxst.html?ripper=<id>) nebo obnova rozpracovaného hráče */
+;(async function rpBoot() {
+  const qs = new URLSearchParams(location.search)
+  const id = qs.get("ripper")
+  if (id) {
+    window.history.replaceState(null, "", location.pathname)
+    if (!(await enterJudge(true))) return
+    return rpOpen(id)
+  }
+  if (OPENED_WITH_MATCH || !sb) return
+  let saved = null
+  try { saved = JSON.parse(localStorage.getItem(RP_KEY) || "null") } catch {}
+  if (!saved?.t) return
+  const { data: { session } } = await sb.auth.getSession()
+  if (!session || session.user.is_anonymous) return
+  const run = await rpc("ripper_my_run", { p_tournament: saved.t }).catch(() => null)
+  if (!run) { try { localStorage.removeItem(RP_KEY) } catch {}; return }
+  if (!(await enterJudge(true))) return
+  rpShow(run)
 })()
 
 /* ── DEV INFO ── */

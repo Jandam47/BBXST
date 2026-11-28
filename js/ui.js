@@ -146,7 +146,8 @@ export const STATUS = {
 export const statusPill = (t) => {
   const s = t.event_type === 'community' && t.status === 'registration' ? { label: 'Otevřený trénink', cls: 'live' }
     : t.event_type === 'community' && t.status === 'finished' ? { label: 'Trénink skončil', cls: 'done' }
-    : t.kind === 'event' && t.status === 'registration' ? { label: 'Přihlašování', cls: 'reg' } : STATUS[t.status] || STATUS.registration
+    : t.kind === 'event' && t.status === 'registration' ? { label: 'Přihlašování', cls: 'reg' }
+    : t.event_type === 'ripper' && t.status === 'show' ? { label: 'Probíhá Ripper', cls: 'live' } : STATUS[t.status] || STATUS.registration
   return html`<span class="pill ${s.cls}">${s.label}</span>`
 }
 
@@ -172,8 +173,8 @@ function tickCountdowns() {
 setInterval(tickCountdowns, 1000)
 
 // druh akce
-export const EVENT_TYPES = [['training', 'Trénink'], ['meeting', 'Meeting'], ['fashion', 'Fashion'], ['other', 'Ostatní']]
-export const kindLabel = (t) => t.kind !== 'event' ? 'Turnaj' : t.event_type === 'fashion' ? 'Fashion' : t.event_type === 'other' ? 'Akce'
+export const EVENT_TYPES = [['training', 'Trénink'], ['meeting', 'Meeting'], ['fashion', 'Fashion'], ['ripper', 'Ripper'], ['other', 'Ostatní']]
+export const kindLabel = (t) => t.kind !== 'event' ? 'Turnaj' : t.event_type === 'fashion' ? 'Fashion' : t.event_type === 'ripper' ? 'Ripper' : t.event_type === 'other' ? 'Akce'
   : t.event_type === 'meeting' ? `Meeting · ${t.meeting_mode === 'online' ? 'online' : 'osobně'}`
   : t.event_type === 'community' ? `Komunitní trénink${t.community ? ` · ${t.community}` : ''}` : 'Trénink'
 

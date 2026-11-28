@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════
 //  „Založ akci“ – kolečko s tím, co smí uživatel založit (hlavní stránka).
-//  Casual (trénink: casual / komunitní, meeting: osobně / online) · Fashion · Turnaje (deathmatch, 3v3, 3v3 liga).
+//  Casual (trénink: casual / komunitní, meeting: osobně / online) · Fashion · Ripper · Turnaje (deathmatch, 3v3, 3v3 liga).
 //  Listy vedou do editoru s předvybraným druhem (#/new?f=…, #/new/event?type=…) nebo do formuláře komunitního tréninku.
 // ════════════════════════════════════════════════════════════════
 import { ICONS } from './icons.js'
@@ -33,6 +33,7 @@ export function createTree({ level = 0, leads = [], leagues = [], onCommunity })
       ] },
     ] },
     { key: 'fashion', label: 'Fashion', icon: 'hanger', color: 'var(--magenta)', hidden: !org, go: '#/new/event?type=fashion' },
+    { key: 'ripper', label: 'Ripper', icon: 'ripper', color: 'var(--magenta)', hidden: !org, go: '#/new/event?type=ripper' },
     { key: 'tourney', label: 'Turnaje', icon: 'trophy', color: 'var(--bolt)', hidden: !org, children: [
       { label: 'Deathmatch', icon: 'bracket', go: '#/new?f=deathmatch' },
       { label: 'Klasika 3v3', short: '3v3', icon: 'trophy', go: '#/new?f=swiss' },

@@ -12,7 +12,7 @@ import { communityBadges, adminRequests } from './communities.js'
 import { adminReports } from '../report.js'
 import { pushStatus, enablePush, disablePush } from '../push.js'
 import { ICONS } from '../icons.js'
-import { STATS, fmtSecs, medal, thisSeason } from '../stats.js'
+import { STATS, fmtSecs, medal, thisSeason, statVal } from '../stats.js'
 import { openCreateWheel } from '../create-wheel.js'
 import { THEMES, getTheme, setTheme } from '../theme.js'
 
@@ -635,7 +635,7 @@ async function profStats(box, id, own) {
     const recs = STATS.filter(s => s.kind === 'record' && d?.[s.key])
     // dlaždice: na bedně (1.–3.) zlatá / stříbrná / bronzová s medailí v rohu, ty jdou první
     const tiles = [
-      ...counters.map(s => ({ s, v: v[s.key].value, rank: v[s.key].rank })),
+      ...counters.map(s => ({ s, v: statVal(s, v[s.key].value), rank: v[s.key].rank })),
       ...recs.map(s => ({ s, v: fmtSecs(d[s.key].secs), rank: d[s.key].rank })),
     ].map((t, i) => ({ ...t, i, podium: t.rank && t.rank <= 3 ? t.rank : 0 }))
      .sort((a, b) => (a.podium || 9) - (b.podium || 9) || a.i - b.i)

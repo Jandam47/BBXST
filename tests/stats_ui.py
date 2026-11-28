@@ -27,11 +27,11 @@ with sync_playwright() as p:
     h.click('.tabbar a[data-tab=players]'); h.wait_for_selector('.cw-overlay .cw-sec')
     h.dispatch_event('.cw-sec[aria-label^="Stats ladder"]', 'click')
     h.wait_for_url(re.compile(r'#/stats')); h.wait_for_selector('.st-card')
-    assert h.locator('.st-card').count() == 13, h.locator('.st-card').count()
+    assert h.locator('.st-card').count() == 16, h.locator('.st-card').count()
     assert h.locator('[data-mode]').count() == 0, 'bez komunity jen turnaje'
     names = h.eval_on_selector_all('.st-card h3', 'els => els.map(e => e.textContent)')
-    assert names[0] == 'Breakdancer' and 'Blitzkrieg' in names and names[-1] == 'No rod???', names
-    assert all(h.locator(f'.st-card >> nth={i} >> .st-row:not(.st-mine)').count() <= 3 for i in range(13))
+    assert names[0] == 'Breakdancer' and 'Blitzkrieg' in names and 'No rod???' in names and 'Iron arms' in names and names[-1] == '???', names   # Tornado summoner je tajný
+    assert all(h.locator(f'.st-card >> nth={i} >> .st-row:not(.st-mine)').count() <= 3 for i in range(16))
     h.screenshot(path=OUT + '500_stats_ladder.png', full_page=True)
     # Top 10 u jednoho statu
     h.click('.st-card[data-stat="no_rod"] [data-only]'); h.wait_for_function("() => document.querySelectorAll('.st-card').length === 1")
@@ -39,7 +39,7 @@ with sync_playwright() as p:
     assert h.locator('.st-card .st-row').count() <= 10 and h.locator('.st-card .st-row').count() >= 4
     h.screenshot(path=OUT + '501_stats_top10.png')
     # zpět na všechny, sezóna celkem, kraj
-    h.select_option('[data-f=stat]', ''); h.wait_for_function("() => document.querySelectorAll('.st-card').length === 13")
+    h.select_option('[data-f=stat]', ''); h.wait_for_function("() => document.querySelectorAll('.st-card').length === 16")
     h.select_option('[data-f=year]', 'all'); h.wait_for_selector('.st-card'); assert 'y=all' in h.url
     h.select_option('[data-f=region]', 'Zlínský'); h.wait_for_selector('.st-card')
     h.wait_for_function("() => [...document.querySelectorAll('.st-card .st-row:not(.st-mine)')].length === 0")
@@ -57,7 +57,7 @@ with sync_playwright() as p:
     assert h.locator('.st-card').count() == 8, h.locator('.st-card').count()
     assert 'Stats Testers' in h.inner_text('main')
     h.screenshot(path=OUT + '502_stats_community.png')
-    h.click('[data-mode=turnaje]'); h.wait_for_function("() => document.querySelectorAll('.st-card').length === 13")
+    h.click('[data-mode=turnaje]'); h.wait_for_function("() => document.querySelectorAll('.st-card').length === 16")
 
     # stats jednoho turnaje ve Vyhodnocení (37)
     tid = sql("select id from tournaments where status = 'finished' and kind = 'tournament' order by created_at limit 1")

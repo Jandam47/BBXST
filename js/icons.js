@@ -85,6 +85,9 @@ export const ICONS = {
   flag: svg(`<path class="i1" d="M6 21V4"/><path class="i2" d="M6 4.5h11l-2.3 3.8L17 12H6"/>`),
   // brouk (chyby)
   bug: svg(`<rect class="i1" x="7.5" y="8" width="9" height="12" rx="4.5"/><path class="i2" d="M9.5 8a2.5 2.5 0 0 1 5 0M7.5 13H4M20 13h-3.5M7.8 17.5 5 19.5M16.2 17.5 19 19.5M7.8 9.8 5 8M16.2 9.8 19 8M12 11v8"/>`),
+  // ripper: rotace + blesk (síla odpalu)
+  ripper: svg(`<path class="i2" d="M4.6 9.2A8 8 0 0 1 17.8 5.6M19.4 14.8A8 8 0 0 1 6.2 18.4"/><path class="i2" d="m17.8 2.8.1 2.9-2.9.1M6.2 21.2l-.1-2.9 2.9-.1"/>
+    <path class="i1" d="M13 4.5 8.5 12.6h3.7L10.8 19.5l4.9-8.6h-3.8z"/>`),
   tv: svg(`<rect class="i1" x="3" y="6" width="18" height="12" rx="1.5"/><path class="i2" d="m8.5 2.8 3.5 3.2 3.5-3.2M8 21h8"/>`),
 }
 
