@@ -20,6 +20,7 @@ const S = [
       <li>Vstupenku máš i v profilu: <b>⚙ → Vstupenka</b> (když jsi v turnaji). Telefon si ji pamatuje, takže se ukáže i bez signálu.</li>
       <li><b>Kontrola registrace:</b> na místě ukaž QR kód organizátorovi. Zkontroluje, že máš beyblady z přihlášky, a na vstupence pak svítí <i>✓ Registrace zkontrolována</i>. Když potom beyblady změníš, musí tě zkontrolovat znovu.</li>
       <li>Beyblady můžeš měnit, dokud turnaj nezačne. Pak už ne.</li>
+      <li><b>Uzávěrka registrace:</b> když organizátor spustí odpočet, uvidíš nahoře u akce „Registrace se uzavře za…“ (a velký na TV). Po vypršení se už nepřihlásíš ani nezměníš beyblady – odhlásit se jde dál.</li>
       <li><b>Vstupné:</b> když se na turnaji platí, uvidíš v záhlaví turnaje 💰 a částku. Zaplatíš na místě pokladníkovi nebo organizátorovi – ukážeš mu QR kód a na vstupence pak svítí <i>💰 Vstupné zaplaceno</i>.</li>
     </ul>`],
   ['play', 'Během turnaje', html`
@@ -112,6 +113,7 @@ const S = [
       <li>Turnaj jde spustit, až jsou všichni zkontrolovaní. Výjimečně <i>⚠ Spustit bez kontroly registrací</i>.</li>
       <li><b>Vstupné:</b> v editoru turnaje zaškrtni <i>Platí se vstupné</i>, napiš částku a vyber, kdo ho vybírá – pokladníka (funkci mu dá admin v profilu) nebo sebe jako organizátora. Při kontrole registrace pak zaškrtneš <i>Zaplatil vstupné</i>. Pokladník vidí v záložce Hráči jen vstupné: načte QR kód nebo klepne na hráče a zaškrtne platbu. Nahoře vidí, kolik hráčů zaplatilo a kolik je vybráno.</li>
       <li>Hráče bez telefonu přidáš v <b>Řízení</b> – rovnou je zkontrolovaný a QR kód najdeš v záložce Hráči.</li>
+      <li><b>Uzávěrka registrace</b> (Řízení, platí pro turnaje i akce): vyber, za kolik minut se přihlášky zamknou, a <i>⏳ Spustit odpočet</i> – hráči ho vidí u akce a velký na <b>TV</b> (TV jde otevřít už během registrace, ukazuje i QR kód na přihlášku a seznam přihlášených). Odpočet jde prodloužit, zrušit, zamknout hned i zase <i>🔓 Odemknout</i>. Ty přidáváš hráče i po zamčení.</li>
       <li>V Řízení je i <b>pauza</b> s odpočtem, <b>Obsadit volné arény</b> (přesune čekající zápasy) a uvolnění judge ze zápasu.</li>
     </ul>`],
   ['training', 'Komunitní trénink', html`
@@ -132,7 +134,7 @@ const S = [
     <ul>
       <li>Ripper zakládá organizátor v kolečku <b>Založ akci → Ripper</b>: počet odpalů na hráče, počet arén (každá aréna = judge s BBXST a Battle Passem), maximum hráčů, vítěz podle <b>nejsilnějšího odpalu</b> (shodu rozhodne druhý nejlepší), průměru nebo součtu, beyblade – <b>vlastní</b> (hráč ho vyplní v přihlášce) nebo <b>pořadatele</b> (půjčuje se u arény) a jestli se pálí na <b>winderu</b>, <b>stringu</b>, nebo na <b>obojím</b> (hráč si ho pak může měnit i mezi pokusy a judge u každého odpalu zadá, na čem pálil).</li>
       <li>Po spuštění se hráči náhodně seřadí do jedné fronty. Kdo je na řadě, toho judge zavolá k volné aréně – přijde mu upozornění „Jdi k aréně N“ a v Můj Status vidí, kolikátý ve frontě je.</li>
-      <li><b>Judge</b>: v BBXST tahací JUDGE → VYBRAT ZÁPAS → „⚡ Ripper“ (nebo v akci záložka Judge), vybere arénu a připojí Battle Pass. Po odpalu se ukáže síla: <b>CLEAN</b> = platí, <b>RELAUNCH</b> = podezřelé měření, pálí se znovu bez trestu, <b>WARNING</b> = není clean launch; <b>3× warning = pokus propadá (0)</b>. ZPĚT vrátí poslední záznam, NEPŘIŠEL pošle hráče na konec fronty. Po všech pokusech ODESLAT VÝSLEDEK a BBXST nabídne dalšího hráče.</li>
+      <li><b>Judge</b>: v BBXST tahací JUDGE → VYBRAT ZÁPAS → „⚡ Ripper“ (nebo v akci záložka Judge), vybere arénu a připojí Battle Pass. Po odpalu se ukáže síla: <b>CLEAN</b> = platí, <b>RELAUNCH</b> = podezřelé měření, pálí se znovu bez trestu, <b>WARNING</b> = není clean launch; <b>3× warning = pokus propadá (0)</b>. VRÁTIT POSLEDNÍ (pod hráčem) vrátí poslední záznam, NEPŘIŠEL pošle hráče na konec fronty. Po všech pokusech ODESLAT VÝSLEDEK a BBXST nabídne dalšího hráče.</li>
       <li>Clean launch: žádný shroud, bey zůstane v aréně a nerozpadne se při prvním dopadu. Skončí-li po clean launchi v kapse, platí.</li>
       <li>V akci záložka <b>Arény</b> ukazuje, kdo u které arény pálí, frontu a průběžné pořadí; TV totéž na velké obrazovce. Organizátor pak v Řízení <b>vyhlásí best rippera</b>.</li>
       <li>Ze skončených Ripperů se počítají Stats: <b>Iron arms</b> (nejsilnější odpal), <b>Gentle</b> (nejslabší clean odpal) a jeden tajný.</li>

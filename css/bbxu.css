@@ -691,6 +691,38 @@ body.tv main { max-width: none; padding: 3vh 4vw; }
 .tv-pause b { font-family: var(--display); font-weight: 700; font-size: clamp(48px, 8vw, 150px); line-height: 1; letter-spacing: .06em; color: var(--bolt); }
 .tv-pause span { font-family: var(--display); font-weight: 700; font-size: clamp(48px, 8vw, 150px); line-height: 1; font-variant-numeric: tabular-nums; }
 
+/* ── uzávěrka registrace (odpočet, 48) ──────────────── */
+.reg-banner { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; padding: 12px 16px; border-radius: var(--r-card);
+  background: rgba(var(--cyan-rgb),.08); border: 1px solid rgba(var(--cyan-rgb),.5); }
+.reg-banner .pb-ico { font-size: 24px; line-height: 1; }
+.reg-banner .pb-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.reg-banner .pb-txt small { color: var(--muted); font-size: 13px; }
+.reg-banner .pb-time { font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1; color: var(--cyan); font-variant-numeric: tabular-nums; }
+.reg-banner.locked { background: rgba(var(--magenta-rgb),.08); border-color: rgba(var(--magenta-rgb),.5); }
+.reg-banner.over .pb-time { color: var(--magenta); }
+.rc-card.on { border-color: rgba(var(--cyan-rgb),.55); }
+.rc-card.locked { border-color: rgba(var(--magenta-rgb),.5); }
+.reg-tv { display: flex; align-items: center; justify-content: center; gap: 5vw; margin: 2vh auto 3vh; padding: 3vh 4vw; max-width: 1400px;
+  border-radius: 28px; background: rgba(var(--cyan-rgb),.07); border: 2px solid rgba(var(--cyan-rgb),.55); }
+.reg-tv.ticking { border-color: var(--cyan); box-shadow: 0 0 40px rgba(var(--cyan-rgb),.18); }
+.reg-tv.locked { background: rgba(var(--magenta-rgb),.08); border-color: rgba(var(--magenta-rgb),.6); }
+.reg-tv-main { display: grid; justify-items: center; gap: 1.2vh; text-align: center; }
+.reg-tv-lbl { font-family: var(--display); font-size: clamp(18px, 2.4vw, 44px); letter-spacing: .08em; color: var(--muted); }
+.reg-tv-time { font-family: var(--display); font-weight: 700; font-size: clamp(56px, 12vw, 240px); line-height: 1; color: var(--cyan);
+  font-variant-numeric: tabular-nums; text-shadow: 0 0 30px rgba(var(--cyan-rgb),.45); }
+.reg-tv.locked .reg-tv-time { font-size: clamp(40px, 7vw, 140px); color: var(--magenta); text-shadow: 0 0 30px rgba(var(--magenta-rgb),.4); }
+.reg-tv.over .reg-tv-time { color: var(--magenta); }
+.reg-tv-sub { font-size: clamp(16px, 2vw, 36px); color: var(--text); }
+.reg-tv-qr { display: grid; justify-items: center; gap: 1vh; font-family: var(--display); font-size: clamp(14px, 1.6vw, 28px); color: var(--muted); }
+.reg-tv-qrbox { width: clamp(120px, 17vw, 320px); aspect-ratio: 1; background: #fff; border-radius: 14px; padding: 8px; }
+.reg-tv-qrbox svg { width: 100%; height: 100%; display: block; }
+.reg-tv-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 1vh 1vw; max-width: 1400px; margin: 0 auto; }
+.reg-tv-names span { padding: .3em .8em; border-radius: 999px; background: var(--panel-2); border: 1px solid rgba(var(--cyan-rgb),.3);
+  font-size: clamp(14px, 1.5vw, 28px); }
+.rp-tv-reg { padding: 1vh 0 2vh; }
+.rp-tv-reg h2 { margin: 0 0 .4em; }
+@media (orientation: portrait) { .reg-tv { flex-direction: column; } }
+
 /* série BO3 na TV: číslo hry + výhry modrá : červená */
 .tv-series { display: inline-flex; align-items: center; gap: .6em; margin-top: 1vh; padding: .25em .7em; border-radius: 999px;
   background: rgba(var(--gold-rgb),.14); border: 1px solid rgba(var(--gold-rgb),.6);
@@ -978,7 +1010,8 @@ body.tv { background-color: #000; }
 .rp-chip.top { color: var(--bolt); border-color: rgba(var(--bolt-rgb),.6); }
 .rp-chip.lost { color: #ff5c7a; border-color: rgba(255,92,122,.55); text-decoration: line-through; }
 .rp-chip.tornado { box-shadow: 0 0 14px -2px rgba(var(--magenta-rgb),.9); border-color: var(--magenta); }
-.rp-lt { font-size: .62em; margin-left: .25em; color: var(--muted); vertical-align: baseline; font-weight: 600; }
+.rp-u { font-size: .6em; margin-left: .25em; color: var(--muted); font-weight: 600; letter-spacing: .04em; }
+.rp-lt { display: block; font-style: normal; font-size: .56em; line-height: 1.1; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .rp-w { position: absolute; top: -9px; right: -4px; font-style: normal; font-size: 11px; color: var(--warn, #ffb020); letter-spacing: -1px; }
 .rp-att.big .rp-chip { font-size: clamp(18px, 2.4vw, 40px); padding: .2em .5em; }
 .rp-rules summary { cursor: pointer; font-weight: 600; }

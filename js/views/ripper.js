@@ -9,12 +9,12 @@ import { html, raw, mount, on, formData, toast, modal, busy, confirmBox, statusP
 import { icon } from '../icons.js'
 import { loadParts, deckEditor, bindDeckEditor } from '../parts.js'
 import { guestPrompt } from './tournament.js'
+import { regBanner, regLocked, regLockedNotice, regTv, regCloseCard, bindRegClose } from '../regclose.js'
 
 export const isRipper = (t) => !!t && t.kind === 'event' && t.event_type === 'ripper'
 export const SCORING = { best: 'Nejsilnější odpal', avg: 'Průměr odpalů', sum: 'Součet odpalů' }
 export const TORNADO = 14000          // tajný stat Tornado summoner
 export const LAUNCHER = { winder: 'Winder', string: 'String', both: 'Winder i string' }
-const LTAG = { winder: 'W', string: 'S' }
 export const fmtRpm = (n) => n == null ? '—' : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 
 export async function load(id) {
@@ -55,7 +55,7 @@ export function attempts(p, ev, { big = false } = {}) {
     const cls = !s ? (i + 1 === cur && p.run?.status === 'live' ? 'now' : 'wait') : s.kind === 'lost' ? 'lost' : s.rpm === best ? 'top' : ''
     const lt = ev.launcher === 'both' && s?.launcher ? s.launcher : null
     return html`<span class="rp-chip ${cls} ${s?.rpm >= TORNADO ? 'tornado' : ''}" title="${s?.kind === 'lost' ? '3× warning – pokus ztracen' : `Pokus ${i + 1}${lt ? ' · ' + LAUNCHER[lt] : ''}`}">
-      ${s ? (s.kind === 'lost' ? '0' : fmtRpm(s.rpm)) : '—'}${lt ? html`<sub class="rp-lt">${LTAG[lt]}</sub>` : ''}${i + 1 === cur && warns && p.run?.status === 'live' ? html`<i class="rp-w">${'⚠'.repeat(warns)}</i>` : ''}</span>`
+      ${s ? (s.kind === 'lost' ? '0' : html`${fmtRpm(s.rpm)}<small class="rp-u">rpm</small>`) : '—'}${lt ? html`<em class="rp-lt">${lt}</em>` : ''}${i + 1 === cur && warns && p.run?.status === 'live' ? html`<i class="rp-w">${'⚠'.repeat(warns)}</i>` : ''}</span>`
   })}</span>`
 }
 
@@ -106,7 +106,7 @@ export async function render(main, [id, tabArg]) {
     mount(main, html`
       <header class="t-head">
         <div class="row between wrap">${statusPill(t)}
-          ${t.status !== 'registration' && t.status !== 'canceled' ? html`<a class="btn sm ghost btn-ico" href="#/t/${t.id}/tv">${raw(icon('tv'))}TV</a>` : ''}</div>
+          ${t.status !== 'canceled' ? html`<a class="btn sm ghost btn-ico" href="#/t/${t.id}/tv">${raw(icon('tv'))}TV</a>` : ''}</div>
         <h1 style="margin-top:10px">${t.name}</h1>
         <div class="meta">
           ${t.starts_at ? html`<span>🗓 ${fmtDate(t.starts_at)}, ${fmtTime(t.starts_at)}${t.ends_at ? `–${fmtTime(t.ends_at)}` : ''}</span>` : ''}
@@ -117,6 +117,7 @@ export async function render(main, [id, tabArg]) {
         </div>
         ${t.description ? html`<p class="desc">${t.description}</p>` : ''}
       </header>
+      ${regBanner(t)}
       <nav class="tabs t-nav" role="tablist" aria-label="Ripper">${tabs.map(([k, l, ico]) => html`<a href="#/t/${t.id}/${k}" class="${k === tab ? 'on' : ''}" role="tab" aria-selected="${k === tab}"><span class="ico" aria-hidden="true">${raw(icon(ico))}</span><span class="lb">${l}</span></a>`)}</nav>
       <section id="tab"></section>`)
     const box = main.querySelector('#tab')
@@ -136,7 +137,9 @@ export async function render(main, [id, tabArg]) {
   draw()
   const off = ripperChannel(id, reload)
   document.body.classList.add('has-tnav')
-  return () => { alive = false; off(); document.body.classList.remove('has-tnav') }
+  const onOver = () => { if (alive && !main.querySelector('form[data-keep]')) draw() }   // odpočet registrace doběhl
+  window.addEventListener('bbx:countdown-over', onOver)
+  return () => { alive = false; off(); window.removeEventListener('bbx:countdown-over', onOver); document.body.classList.remove('has-tnav') }
 }
 
 // ────────────────────────────────────────────────────────────────
@@ -150,6 +153,7 @@ function tabMe(box, { d, reload }) {
         : t.status === 'finished' ? html`Ripper skončil. <a href="#/t/${t.id}/results">Výsledky</a>` : 'Akce byla zrušena.'}</div>`)
       return
     }
+    if (regLocked(t) && !canManage(t)) { mount(box, html`${regLockedNotice()}${rulesCard()}`); return }
     const full = t.max_players && d.active.length >= t.max_players
     mount(box, full ? html`<div class="notice warn">Ripper je plný.</div>` : html`<div id="reg-slot"></div>${rulesCard()}`)
     if (!full) regForm(box.querySelector('#reg-slot'), d, reload, null)
@@ -194,7 +198,7 @@ function tabMe(box, { d, reload }) {
       <div class="pass-bottom"><div class="pass-arena">${block}</div></div>
     </div>
     ${t.status === 'registration' ? html`<div class="row wrap" style="margin-top:12px">
-      ${ev.bey ? '' : html`<button class="btn sm" data-act="edit">Změnit beyblade</button>`}
+      ${ev.bey || (regLocked(t) && !canManage(t)) ? '' : html`<button class="btn sm" data-act="edit">Změnit beyblade</button>`}
       <button class="btn sm danger" data-act="leave">Odhlásit se</button></div>` : ''}
     ${rulesCard()}
     ${state.isAnon ? html`<div class="notice" style="margin-top:16px">Jsi tu jako host. <a href="#/login/signup">Založ si účet</a> a odpaly se ti započítají do Stats.</div>` : ''}`)
@@ -347,7 +351,7 @@ function tabManage(box, { d, reload }) {
       <div class="row wrap"><a class="btn" href="#/t/${t.id}/edit">Upravit</a>
         <button class="btn primary" data-act="start" ${d.active.length ? '' : 'disabled'}>Spustit Ripper</button></div>
       <p class="hint">${d.active.length ? 'Po spuštění se hráči náhodně seřadí do fronty a judge u arén je začnou volat. Přihlášky se zavřou (hráče bez telefonu přidáš i potom).' : 'Nejdřív se musí někdo přihlásit.'}</p>
-    </div>`)
+    </div>`, regCloseCard(t))
   }
   if (t.status === 'show') {
     sections.push(html`<div class="card stack">
@@ -382,6 +386,7 @@ function tabManage(box, { d, reload }) {
   }
   if (t.status === 'canceled') sections.push(html`<div class="notice">Zrušeno.</div>`)
   mount(box, html`<div class="stack">${sections}</div>`)
+  bindRegClose(box, t, reload)
 
   const act = (b, fn, okMsg) => busy(b, async () => { try { await fn(); if (okMsg) toast(okMsg, 'ok'); reload() } catch (e) { toast(errMsg(e), 'err') } })
   on(box, 'click', '[data-act=start]', async (e, b) => {
@@ -442,10 +447,11 @@ export async function renderTV(main, [id]) {
     let body, phase = 'Ripper'
     if (t.status === 'registration') {
       phase = 'Přihlašování'
-      body = html`<div class="fx-tv-wait"><div class="fx-tv-hanger">${raw(icon('ripper'))}</div>
-        <h2>Ripper brzy začne</h2>
-        <p>${plural(d.active.length, 'přihlášený hráč', 'přihlášení hráči', 'přihlášených hráčů')} · ${plural(ev.launches, 'odpal', 'odpaly', 'odpalů')} · ${SCORING[ev.scoring]} · ${LAUNCHER[ev.launcher] || ''}</p>
-        ${ev.bey ? html`<p>Všichni pálí: <b>${ev.bey}</b></p>` : ''}</div>`
+      body = html`${regTv(t, d.active.length)}
+        <div class="fx-tv-wait rp-tv-reg"><h2>Ripper brzy začne</h2>
+        <p>${plural(ev.launches, 'odpal', 'odpaly', 'odpalů')} · ${SCORING[ev.scoring]} · ${LAUNCHER[ev.launcher] || ''}</p>
+        ${ev.bey ? html`<p>Všichni pálí: <b>${ev.bey}</b></p>` : ''}</div>
+        ${d.active.length ? html`<div class="reg-tv-names">${d.active.map(p => html`<span>${p.nick}</span>`)}</div>` : ''}`
     } else if (t.status === 'show') {
       phase = `Odpáleno ${d.done} z ${d.active.length}`
       body = html`<div class="rp-tv">
@@ -486,5 +492,6 @@ export async function renderTV(main, [id]) {
   draw()
   const off = ripperChannel(id, reload, 8000)
   const clockTimer = setInterval(() => { const r = main.querySelector('.tv-head .r'); if (r) r.textContent = r.textContent.replace(/\d{1,2}:\d{2}$/, clock()) }, 15000)
-  return () => { alive = false; off(); clearInterval(clockTimer); document.body.classList.remove('tv') }
+  window.addEventListener('bbx:countdown-over', draw)
+  return () => { alive = false; off(); clearInterval(clockTimer); window.removeEventListener('bbx:countdown-over', draw); document.body.classList.remove('tv') }
 }

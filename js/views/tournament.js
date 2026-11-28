@@ -13,6 +13,7 @@ import * as Ripper from './ripper.js'
 import { loadParts, deckEditor, bindDeckEditor } from '../parts.js'
 import { STATS, fmtSecs } from '../stats.js'
 import { customOn, customize } from '../tvlayout.js'
+import { regBanner, regLocked, regLockedNotice, regTv } from '../regclose.js'
 
 const cfg = window.BBX_CONFIG
 
@@ -150,7 +151,7 @@ export async function render(main, [id, tabArg]) {
         <div class="row between wrap">${statusPill(t)}
           <span class="row" style="gap:8px">
           ${t.kind === 'tournament' && t.status === 'finished' ? html`<button class="btn sm primary" data-share>Sdílet výsledky</button>` : ''}
-          ${t.kind === 'tournament' && t.status !== 'registration' ? html`<a class="btn sm ghost btn-ico" href="#/t/${t.id}/tv">${raw(icon('tv'))}TV rozpis</a>` : ''}
+          ${t.kind === 'tournament' && t.status !== 'canceled' ? html`<a class="btn sm ghost btn-ico" href="#/t/${t.id}/tv">${raw(icon('tv'))}TV rozpis</a>` : ''}
           ${t.kind === 'tournament' && t.status !== 'registration' ? html`<a class="btn sm btn-ico btn-live" href="#/t/${t.id}/live">${raw(icon('live'))}Živě</a>` : ''}</span></div>
         <h1 style="margin-top:10px">${t.name}</h1>
         <div class="meta">
@@ -167,7 +168,7 @@ export async function render(main, [id, tabArg]) {
         </div>
         ${t.description ? html`<p class="desc">${t.description}</p>` : ''}
       </header>
-      ${pauseBanner(t)}
+      ${pauseBanner(t)}${regBanner(t)}
       <nav class="tabs t-nav" role="tablist" aria-label="Turnaj">${tabs.map(([k, l, ico]) => html`<a href="#/t/${t.id}/${k}" class="${k === tab ? 'on' : ''}" role="tab" aria-selected="${k === tab}"><span class="ico" aria-hidden="true">${raw(icon(ico))}</span><span class="lb">${l}</span></a>`)}</nav>
       <section id="tab"></section>`)
     const box = main.querySelector('#tab')
@@ -214,6 +215,7 @@ function tabMe(box, { d, reload }) {
       mount(box, html`<div class="notice">${t.status === 'finished' ? 'Turnaj je odehraný.' : t.status === 'canceled' ? 'Turnaj byl zrušen.' : 'Registrace je uzavřená – turnaj už běží.'}</div>`)
       return
     }
+    if (regLocked(t) && !canManage(t)) { mount(box, regLockedNotice()); return }
     const full = t.max_players && d.players.filter(p => p.status === 'active').length >= t.max_players
     if (full) { mount(box, html`<div class="notice warn">Turnaj je plný.</div>`); return }
     return regForm(box, d, reload, null)
@@ -290,7 +292,7 @@ function tabMe(box, { d, reload }) {
       ${!isEv && t.status !== 'registration' ? html`<button class="btn sm primary btn-ico" data-act="deck">${raw(icon('bars'))}Můj deck</button>` : ''}
       ${!isEv ? html`<button class="btn sm" data-act="save-qr">Uložit QR do telefonu</button>` : ''}
       ${t.status === 'registration' ? html`
-        ${!isEv ? html`<button class="btn sm" data-act="edit">Upravit beyblady</button>` : ''}
+        ${!isEv && (!regLocked(t) || canManage(t)) ? html`<button class="btn sm" data-act="edit">Upravit beyblady</button>` : ''}
         <button class="btn sm danger" data-act="leave">Odhlásit se</button>` : ''}
     </div>
     ${state.isAnon ? html`<div class="notice" style="margin-top:16px">Jsi tu jako host. <a href="#/login/signup">Založ si účet</a> a tenhle turnaj i výsledky se ti uloží do profilu.</div>` : ''}
@@ -736,7 +738,11 @@ export async function renderTV(main, [id]) {
     const grid = land ? fitGrid(arenas.length) : null
     const maxNext = !land ? 99 : grid.rows <= 1 ? 6 : grid.rows === 2 ? 3 : 2
     let body
-    if (anyOpen) {
+    if (t.status === 'registration') {
+      const act = d.players.filter(p => p.status === 'active')
+      body = html`${regTv(t, act.length)}
+        ${act.length ? html`<div class="reg-tv-names">${act.map(p => html`<span>${p.nick}</span>`)}</div>` : ''}`
+    } else if (anyOpen) {
       body = html`<div class="tv-arenas ${arenas.length === 1 ? 'one' : ''}" ${grid ? html`style="--cols:${grid.cols};--rows:${grid.rows}"` : ''}>${arenas.map(({ a, q: qa }) => {
         const [cur, ...all] = qa
         const rest = all.slice(0, maxNext), more = all.length - rest.length
@@ -789,8 +795,10 @@ export async function renderTV(main, [id]) {
   const tick = setInterval(() => { const r = main.querySelector('.tv-head .r'); if (r) r.textContent = r.textContent.replace(/\d{1,2}:\d{2}$/, clock()) }, 15000)
   // pojistka, kdyby realtime vypadl
   const poll = setInterval(async () => { try { d = await load(id, { hist: false }); draw() } catch {} }, 60000)
+  // v registraci přibývají hráči (registrace nejsou v realtime) → častěji
+  const regPoll = setInterval(async () => { if (d.t.status !== 'registration') return; try { d = await load(id, { hist: false }); draw() } catch {} }, 15000)
   window.addEventListener('bbx:countdown-over', draw)
-  return () => { off(); clearInterval(tick); clearInterval(poll); window.removeEventListener('resize', onResize); window.removeEventListener('bbx:countdown-over', draw); window.removeEventListener('bbx:tvlayout', onLayout); document.body.classList.remove('tv') }
+  return () => { off(); clearInterval(tick); clearInterval(poll); clearInterval(regPoll); window.removeEventListener('resize', onResize); window.removeEventListener('bbx:countdown-over', draw); window.removeEventListener('bbx:tvlayout', onLayout); document.body.classList.remove('tv') }
 }
 
 const landscape = () => innerWidth > innerHeight

@@ -146,6 +146,7 @@ export const STATUS = {
 export const statusPill = (t) => {
   const s = t.event_type === 'community' && t.status === 'registration' ? { label: 'Otevřený trénink', cls: 'live' }
     : t.event_type === 'community' && t.status === 'finished' ? { label: 'Trénink skončil', cls: 'done' }
+    : t.status === 'registration' && t.reg_close_at && new Date(t.reg_close_at) <= Date.now() ? { label: '🔒 Registrace uzavřená', cls: 'cancel' }
     : t.kind === 'event' && t.status === 'registration' ? { label: 'Přihlašování', cls: 'reg' }
     : t.event_type === 'ripper' && t.status === 'show' ? { label: 'Probíhá Ripper', cls: 'live' } : STATUS[t.status] || STATUS.registration
   return html`<span class="pill ${s.cls}">${s.label}</span>`
@@ -156,7 +157,10 @@ export const AVATARS = ['🌀', '⚔️', '🐉', '🦅', '🦈', '🐺', '🦁'
 
 // ── odpočet (pauza): prvky s data-countdown="<ISO čas>" se každou sekundu přepíšou na mm:ss;
 //    po vypršení dostane nejbližší [data-countdown-box] třídu „over“
-const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` }
+const mmss = (ms) => {
+  const t = Math.max(0, Math.ceil(ms / 1000)), s = String(t % 60).padStart(2, '0')
+  return t >= 3600 ? `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${s}` : `${Math.floor(t / 60)}:${s}`
+}
 export const pauseLeft = (until) => until ? new Date(until).getTime() - Date.now() : 0
 export const fmtLeft = (until) => mmss(pauseLeft(until))
 function tickCountdowns() {

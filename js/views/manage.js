@@ -8,6 +8,7 @@ import { html, mount, on, formData, toast, modal, busy, confirmBox, plural, paus
 import { pairSwissRound, pairRoundRobin, roundRobinRounds, makeRng, buildDoubleElim, computePlacements, DEFAULT_BO, matchLabel, phaseName, FORMATS, arenaQueue } from '../core.js'
 import { standingsFor, nickOf } from './tournament.js'
 import { loadParts, deckEditor, bindDeckEditor } from '../parts.js'
+import { regCloseCard, bindRegClose } from '../regclose.js'
 
 export function renderManage(box, { d, reload }) {
   const { t } = d
@@ -53,6 +54,9 @@ export function renderManage(box, { d, reload }) {
       </div>`)
     }
   }
+
+  // ── uzávěrka registrace (odpočet) ──────────────
+  if (t.status === 'registration') sections.push(regCloseCard(t))
 
   // ── swiss ──────────────────────────────────────
   if (t.status === 'swiss') {
@@ -163,6 +167,7 @@ export function renderManage(box, { d, reload }) {
   if (t.status === 'finished' || t.status === 'canceled') sections.push(html`<div class="notice">${t.status === 'finished' ? 'Turnaj je ukončený a uložený.' : 'Zrušeno.'}</div>`)
 
   mount(box, html`<div class="stack">${sections}</div>`)
+  bindRegClose(box, t, reload)
 
   // ── akce ───────────────────────────────────────
   const act = async (fn, okMsg) => { try { await fn(); if (okMsg) toast(okMsg, 'ok'); reload() } catch (e) { toast(errMsg(e), 'err') } }

@@ -9,6 +9,7 @@ import { html, raw, mount, on, formData, toast, modal, busy, confirmBox, statusP
 import { icon } from '../icons.js'
 import { loadParts, deckEditor, bindDeckEditor } from '../parts.js'
 import { liveChannel, guestPrompt } from './tournament.js'
+import { regBanner, regLocked, regLockedNotice, regTv, regCloseCard, bindRegClose } from '../regclose.js'
 
 export const isFashion = (t) => !!t && t.kind === 'event' && t.event_type === 'fashion'
 
@@ -78,7 +79,7 @@ export async function render(main, [id, tabArg]) {
     mount(main, html`
       <header class="t-head">
         <div class="row between wrap">${statusPill(t)}
-          ${t.status !== 'registration' && t.status !== 'canceled' ? html`<a class="btn sm ghost btn-ico" href="#/t/${t.id}/tv">${raw(icon('tv'))}TV</a>` : ''}</div>
+          ${t.status !== 'canceled' ? html`<a class="btn sm ghost btn-ico" href="#/t/${t.id}/tv">${raw(icon('tv'))}TV</a>` : ''}</div>
         <h1 style="margin-top:10px">${t.name}</h1>
         <div class="meta">
           ${t.starts_at ? html`<span>🗓 ${fmtDate(t.starts_at)}, ${fmtTime(t.starts_at)}${t.ends_at ? `–${fmtTime(t.ends_at)}` : ''}</span>` : ''}
@@ -88,6 +89,7 @@ export async function render(main, [id, tabArg]) {
         </div>
         ${t.description ? html`<p class="desc">${t.description}</p>` : ''}
       </header>
+      ${regBanner(t)}
       <nav class="tabs t-nav" role="tablist" aria-label="Fashion">${tabs.map(([k, l, ico]) => html`<a href="#/t/${t.id}/${k}" class="${k === tab ? 'on' : ''}" role="tab" aria-selected="${k === tab}"><span class="ico" aria-hidden="true">${raw(icon(ico))}</span><span class="lb">${l}</span></a>`)}</nav>
       <section id="tab"></section>`)
     const box = main.querySelector('#tab')
@@ -111,7 +113,9 @@ export async function render(main, [id, tabArg]) {
     reload()
   })
   document.body.classList.add('has-tnav')
-  return () => { alive = false; off(); timers.forEach(clearTimeout); document.body.classList.remove('has-tnav') }
+  const onOver = () => { if (alive && !main.querySelector('form[data-keep]')) draw() }   // odpočet registrace doběhl
+  window.addEventListener('bbx:countdown-over', onOver)
+  return () => { alive = false; off(); timers.forEach(clearTimeout); window.removeEventListener('bbx:countdown-over', onOver); document.body.classList.remove('has-tnav') }
 }
 
 // ────────────────────────────────────────────────────────────────
@@ -129,15 +133,16 @@ function tabMe(box, { d, reload }) {
       return
     }
     const full = t.max_players && d.active.length >= t.max_players
+    const locked = regLocked(t) && !canManage(t)
     mount(box, html`
-      ${full ? html`<div class="notice warn">Soutěž je plná.</div>` : html`<div id="reg-slot"></div>`}
+      ${locked ? regLockedNotice() : full ? html`<div class="notice warn">Soutěž je plná.</div>` : html`<div id="reg-slot"></div>`}
       <div class="card stack fx-judge-cta">
         <h3>Chceš hodnotit?</h3>
         <p class="muted">Design judge hodnotí sestavy soutěžících na molu. Potřebuješ k tomu účet a sám pak nesoutěžíš.</p>
         <button class="btn" data-act="judge-join">${raw(icon('star'))} Chci být design judge</button>
       </div>`)
     on(box, 'click', '[data-act=judge-join]', (e, b) => joinAsJudge(b, d, reload))
-    if (!full) regForm(box.querySelector('#reg-slot'), d, reload, null)
+    if (!full && !locked) regForm(box.querySelector('#reg-slot'), d, reload, null)
     return
   }
 
@@ -180,7 +185,7 @@ function tabMe(box, { d, reload }) {
       <div class="pass-bottom"><div class="pass-arena">${block}</div></div>
     </div>
     ${t.status === 'registration' ? html`<div class="row wrap" style="margin-top:12px">
-      <button class="btn sm" data-act="edit">Upravit beyblady</button>
+      ${regLocked(t) && !canManage(t) ? '' : html`<button class="btn sm" data-act="edit">Upravit beyblady</button>`}
       <button class="btn sm danger" data-act="leave">Odhlásit se</button></div>` : ''}
     ${state.isAnon ? html`<div class="notice" style="margin-top:16px">Jsi tu jako host. <a href="#/login/signup">Založ si účet</a> a umístění se ti uloží do profilu jako achievement.</div>` : ''}`)
 
@@ -523,7 +528,7 @@ function tabManage(box, { d, reload }) {
     <div class="card stack">
       <h3>Přidat soutěžícího bez telefonu</h3>
       <button class="btn" data-act="walkin">Přidat soutěžícího</button>
-    </div>`)
+    </div>`, regCloseCard(t))
   }
 
   if (t.status === 'show' && st.phase === 'scoring' && cur) {
@@ -576,6 +581,7 @@ function tabManage(box, { d, reload }) {
   }
   if (t.status === 'canceled') sections.push(html`<div class="notice">Zrušeno.</div>`)
   mount(box, html`<div class="stack">${sections}</div>`)
+  bindRegClose(box, t, reload)
 
   const act = (b, fn, okMsg) => busy(b, async () => { try { await fn(); if (okMsg) toast(okMsg, 'ok'); reload() } catch (e) { toast(errMsg(e), 'err') } })
   on(box, 'click', '[data-act=start]', async (e, b) => {
@@ -655,9 +661,10 @@ export async function renderTV(main, [id]) {
     let body, phase = 'Fashion show'
     if (t.status === 'registration') {
       phase = 'Přihlašování'
-      body = html`<div class="fx-tv-wait"><div class="fx-tv-hanger">${raw(icon('hanger'))}</div>
-        <h2>Fashion show brzy začne</h2>
-        <p>${plural(d.active.length, 'soutěžící', 'soutěžící', 'soutěžících')} · ${plural(d.judges.length, 'design judge', 'design judge', 'design judge')}</p></div>`
+      body = html`${regTv(t, d.active.length)}
+        <div class="fx-tv-wait rp-tv-reg"><h2>Fashion show brzy začne</h2>
+        <p>${plural(d.judges.length, 'design judge', 'design judge', 'design judge')}</p></div>
+        ${d.active.length ? html`<div class="reg-tv-names">${d.active.map(p => html`<span>${p.nick}</span>`)}</div>` : ''}`
     } else if (t.status === 'show' && st.phase === 'scoring' && cur) {
       const next = d.active.find(p => p.seed > cur.seed)
       phase = `Molo · ${cur.seed}. z ${d.players.filter(p => p.seed).length}`
@@ -709,7 +716,10 @@ export async function renderTV(main, [id]) {
   draw()
   const off = liveChannel(id, reload)
   const clockTimer = setInterval(() => { const r = main.querySelector('.tv-head .r'); if (r) r.textContent = r.textContent.replace(/\d{1,2}:\d{2}$/, clock()) }, 15000)
-  return () => { alive = false; off(); timers.forEach(clearTimeout); clearInterval(tick); clearInterval(clockTimer); document.body.classList.remove('tv') }
+  // v registraci přibývají hráči (registrace nejsou v realtime) → kontrola každých 15 s
+  const regPoll = setInterval(() => { if (d.t.status === 'registration') reload() }, 15000)
+  window.addEventListener('bbx:countdown-over', draw)
+  return () => { alive = false; off(); timers.forEach(clearTimeout); clearInterval(tick); clearInterval(clockTimer); clearInterval(regPoll); window.removeEventListener('bbx:countdown-over', draw); document.body.classList.remove('tv') }
 }
 
 // vyhlášení: vlevo 4. místo a dál, vpravo pódium 2 · 1 · 3 (odkrývá se 3 → 2 → 1)

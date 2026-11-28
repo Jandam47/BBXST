@@ -683,17 +683,20 @@ body.rp-on .overlay { z-index: 215; }
 .rpBp.off { border-color: var(--red); color: var(--red); animation: rpBlink 1.2s infinite; }
 @keyframes rpBlink { 50% { opacity: .45; } }
 .rpMain { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: center; min-height: 0; }
-.rpWho { display: grid; gap: 6px; align-content: center; min-width: 0; }
+.rpWho { display: grid; gap: 6px; align-content: center; justify-items: center; text-align: center; min-width: 0; }
 .rpNick { font-family: 'Orbitron', monospace; font-weight: 900; font-size: clamp(22px, 5vw, 40px); line-height: 1.05; overflow-wrap: anywhere; }
 .rpBey { color: rgba(200,240,255,0.7); font-size: 16px; }
 .rpAtt { font-family: 'Orbitron', monospace; font-size: 12px; letter-spacing: 2px; color: var(--gold); }
 .rpWarn { font-size: 18px; letter-spacing: 4px; color: rgba(255,255,255,0.25); } .rpWarn b { color: #ffb020; }
-.rpChips { display: flex; flex-wrap: wrap; gap: 6px; }
-.rpChip { font-family: 'Orbitron', monospace; font-size: 14px; min-width: 70px; text-align: center; padding: 6px 8px; border-radius: 8px; background: #0a1520; border: 1px solid #1a3a4a; }
+.rpChips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.rpChip { font-family: 'Orbitron', monospace; font-size: 15px; min-width: 96px; text-align: center; padding: 6px 10px; border-radius: 8px; background: #0a1520; border: 1px solid #1a3a4a; line-height: 1.15; }
+.rpChip small { font-size: 10px; margin-left: 4px; letter-spacing: 1px; color: rgba(200,240,255,0.55); }
 .rpChip.wait { color: rgba(200,240,255,0.35); border-style: dashed; } .rpChip.now { border-color: var(--gold); color: var(--gold); }
 .rpChip.lost { color: var(--red); border-color: rgba(255,34,68,0.5); text-decoration: line-through; } .rpChip.top { border-color: var(--gold); }
-.rpLt { font-size: 10px; margin-left: 3px; color: rgba(200,240,255,0.55); }
-.rpLseg { display: flex; gap: 0; margin-top: 4px; border: 1px solid rgba(199,125,255,0.45); border-radius: 10px; overflow: hidden; justify-self: start; }
+.rpLt { display: block; font-style: normal; font-size: 9px; letter-spacing: 2px; color: rgba(200,240,255,0.55); }
+.rpLseg { display: flex; gap: 0; margin-top: 4px; border: 1px solid rgba(199,125,255,0.45); border-radius: 10px; overflow: hidden; justify-self: center; }
+.rpSmall { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+.rpSmall .qr-btn { padding: 9px 14px; font-size: 10px; }
 .rpLopt { font-family: 'Orbitron', monospace; font-size: 12px; letter-spacing: 2px; padding: 10px 16px; background: #12081c; color: #d9a8ff; border: 0; cursor: pointer; }
 .rpLopt + .rpLopt { border-left: 1px solid rgba(199,125,255,0.45); }
 .rpLopt.on { background: #c77dff; color: #12081c; font-weight: 900; }
@@ -703,8 +706,9 @@ body.rp-on .overlay { z-index: 215; }
 .rpRpm.sus { color: #ffb020; text-shadow: 0 0 26px rgba(255,176,32,0.7); }
 .rpUnit { font-family: 'Orbitron', monospace; font-size: 11px; letter-spacing: 3px; color: rgba(200,240,255,0.6); }
 .rpSus { color: #ffb020; font-size: 15px; }
-.rpBtns { display: flex; gap: 8px; flex-wrap: wrap; }
-.rpBtns .qr-btn { flex: 1; min-width: 110px; padding: 14px 10px; font-size: 12px; }
+.rpBtns { display: flex; gap: 10px; align-items: stretch; justify-content: center; }
+.rpBtns .qr-btn { flex: 1; min-width: 0; max-width: 260px; padding: 14px 10px; font-size: 12px; }
+.rpBtns .qr-btn.rpClean { flex: 1.7; max-width: 440px; padding: 22px 12px; font-size: clamp(18px, 3.4vw, 26px); font-weight: 900; letter-spacing: 4px; }
 .qr-btn.rpClean { background: linear-gradient(135deg, #00331f, #005a36); color: var(--green); border: 1px solid rgba(0,255,157,0.45); box-shadow: 0 0 14px rgba(0,255,157,0.2); }
 .qr-btn.rpWarnB { background: #241500; color: #ffb020; border: 1px solid rgba(255,176,32,0.45); }
 .qr-btn:disabled { opacity: .35; cursor: default; }
@@ -3608,7 +3612,6 @@ function bpStats() {
 ═════════════════════════════════════════════ */
 const RP_KEY = "bbxst_ripper"
 const rp = { active: false, t: null, name: "", arena: null, arenas: 1, run: null, pending: null, cid: null, busy: false, queue: null, launcher: null }
-const RP_LT = { winder: "W", string: "S" }
 const rpFmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")
 const rpSus = (v) => v < 1000 || v > 20000          // podezřelé měření → spíš RELAUNCH
 const rpUid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ Math.random() * 16 >> c / 4).toString(16)))
@@ -3757,19 +3760,18 @@ function rpDraw() {
     const chips = Array.from({ length: r.launches }, (_, i) => {
       const s = res.get(i + 1)
       const cls = !s ? (i + 1 === cur ? "now" : "wait") : s.kind === "lost" ? "lost" : s.rpm === best ? "top" : ""
-      const lt = r.launcher === "both" && s?.launcher ? `<sub class="rpLt">${RP_LT[s.launcher]}</sub>` : ""
-      return `<span class="rpChip ${cls}">${s ? (s.kind === "lost" ? "0" : rpFmt(s.rpm)) : "—"}${lt}</span>`
+      const lt = r.launcher === "both" && s?.launcher ? `<i class="rpLt">${s.launcher.toUpperCase()}</i>` : ""
+      return `<span class="rpChip ${cls}">${s ? (s.kind === "lost" ? "0" : `${rpFmt(s.rpm)}<small>rpm</small>`) : "—"}${lt}</span>`
     }).join("")
     const p = rp.pending
     const meter = all ? `<div class="rpRpm wait" style="animation:none;color:var(--green)">VŠECHNY POKUSY HOTOVÉ</div>`
       : p != null ? `<div class="rpRpm ${rpSus(p) ? "sus" : ""}">${rpFmt(p)}</div><div class="rpUnit">RPM</div>${rpSus(p) ? `<div class="rpSus">Podezřelé měření – zvaž RELAUNCH</div>` : ""}`
       : `<div class="rpRpm wait">${bp.on ? "ČEKÁM NA ODPAL…" : "PŘIPOJ BATTLE PASS"}</div>`
     const btns = all
-      ? `<button class="qr-btn cancel" id="rpUndo" ${r.shots.length ? "" : "disabled"}>↶ ZPĚT</button><button class="qr-btn rpClean" id="rpSend">ODESLAT VÝSLEDEK</button>`
-      : `<button class="qr-btn cancel" id="rpUndo" ${r.shots.length ? "" : "disabled"}>↶ ZPĚT</button>
-         <button class="qr-btn rpWarnB" id="rpWarn">⚠ WARNING</button>
-         <button class="qr-btn bp" id="rpRelaunch" ${p != null ? "" : "disabled"}>↺ RELAUNCH</button>
-         <button class="qr-btn rpClean" id="rpClean" ${p != null && (r.launcher !== "both" || rp.launcher) ? "" : "disabled"}>✓ CLEAN</button>`
+      ? `<button class="qr-btn rpClean" id="rpSend">ODESLAT VÝSLEDEK</button>`
+      : `<button class="qr-btn rpWarnB" id="rpWarn">⚠ WARNING</button>
+         <button class="qr-btn rpClean" id="rpClean" ${p != null && (r.launcher !== "both" || rp.launcher) ? "" : "disabled"}>✓ CLEAN</button>
+         <button class="qr-btn bp" id="rpRelaunch" ${p != null ? "" : "disabled"}>↺ RELAUNCH</button>`
     const lseg = !all && r.launcher === "both" ? `<div class="rpLseg" role="radiogroup" aria-label="Na čem hráč odpaluje">${["winder", "string"].map(k =>
       `<button class="rpLopt ${rp.launcher === k ? "on" : ""}" data-l="${k}" role="radio" aria-checked="${rp.launcher === k}">${k.toUpperCase()}</button>`).join("")}</div>` : ""
     const lhint = !all && r.launcher === "both" && !rp.launcher ? `<div class="rpSus">Vyber, na čem hráč odpaluje</div>` : ""
@@ -3779,7 +3781,8 @@ function rpDraw() {
         ${all ? "" : `<div class="rpWarn" aria-label="Warningy: ${r.warns} ze 3">${[0, 1, 2].map(i => i < r.warns ? "<b>⚠</b>" : "○").join(" ")}</div>`}
         <div class="rpChips">${chips}</div>
         ${lseg}${lhint}
-        ${r.done === 0 && !r.shots.length ? `<button class="qr-btn cancel" id="rpSkip" style="justify-self:start;margin-top:6px">NEPŘIŠEL</button>` : ""}</div>
+        <div class="rpSmall">${r.shots.length ? `<button class="qr-btn cancel" id="rpUndo">↶ VRÁTIT POSLEDNÍ</button>` : ""}
+          ${r.done === 0 && !r.shots.length ? `<button class="qr-btn cancel" id="rpSkip">NEPŘIŠEL</button>` : ""}</div></div>
       <div class="rpMeter">${meter}</div></div>
       <div class="rpBtns">${btns}</div>`
   }
@@ -3795,7 +3798,7 @@ function rpDraw() {
   on("rpSend", rpSend)
   on("rpSkip", rpSkip)
   el.querySelectorAll(".rpLopt").forEach(b => b.onclick = () => { rp.launcher = b.dataset.l; rpDraw() })
-  if (rp.busy) el.querySelectorAll(".rpBtns .qr-btn").forEach(b => { b.disabled = true })
+  if (rp.busy) el.querySelectorAll(".rpBtns .qr-btn, .rpSmall .qr-btn").forEach(b => { b.disabled = true })
 }
 
 /* otevření z BBXU (bbxst.html?ripper=<id>) nebo obnova rozpracovaného hráče */
