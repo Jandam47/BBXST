@@ -127,6 +127,21 @@ with sync_playwright() as p:
     pg.keyboard.press('Shift+ArrowDown'); pg.keyboard.press('Enter')
     pg.wait_for_selector(f'{win}:not(.carrying)')
     b3 = rect(); assert abs(b3[0] - (b2[0] + 0.03 * 1280)) < 3 and abs(b3[1] - (b2[1] + 0.05 * 720)) < 3, (b2, b3)
+    # TV prohlížeč, který posílá jen click + mousemove (bez pointer událostí)
+    b4 = rect()
+    pg.evaluate(f"""(() => {{
+      const bar = document.querySelector('{win} .tvc-bar'), r = bar.getBoundingClientRect()
+      const x = r.left + 30, y = r.top + 8
+      bar.dispatchEvent(new MouseEvent('click', {{ bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 1 }}))
+      window.__tvx = [x, y]
+    }})()""")
+    pg.wait_for_selector(f'{win}.carrying')
+    pg.evaluate("(() => { const [x, y] = window.__tvx; window.dispatchEvent(new MouseEvent('mousemove', { clientX: x - 64, clientY: y + 36 })) })()")
+    m = rect(); assert abs(m[0] - (b4[0] - 64)) < 3 and abs(m[1] - (b4[1] + 36)) < 3, (b4, m)
+    pg.wait_for_timeout(350)
+    pg.evaluate("document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 10, clientY: 10, detail: 1 }))")
+    pg.wait_for_selector(f'{win}:not(.carrying)')
+    assert abs(rect()[0] - (b4[0] - 64)) < 3
     pg.screenshot(path=OUT + 'tvc_ctl.png')
     pg.keyboard.press('Escape'); pg.wait_for_selector('.tvc:not(.editing)')
 

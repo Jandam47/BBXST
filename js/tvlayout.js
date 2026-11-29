@@ -27,8 +27,10 @@ export const customOn = () => loadLayout().wins.length > 0
 
 // TV ovládání: přesun / velikost klepnutím (klik = vezmi, okno jde za kurzorem, další klik = polož) – pro ovladač TV
 const CTL_KEY = 'bbxu_tv_ctl'
-export const tvCtlOn = () => { try { return localStorage.getItem(CTL_KEY) === '1' } catch { return false } }
-const setTvCtl = (v) => { try { v ? localStorage.setItem(CTL_KEY, '1') : localStorage.removeItem(CTL_KEY) } catch {} }
+// na televizi (podle prohlížeče) je zapnuté samo, dokud ho někdo nevypne
+const IS_TV = /smart-?tv|tizen|web0s|webos|netcast|bravia|hbbtv|googletv|android tv|aftb|aftt|aftm|crkey|viera|philipstv|vidaa/i.test(navigator.userAgent)
+export const tvCtlOn = () => { try { const v = localStorage.getItem(CTL_KEY); return v ? v === '1' : IS_TV } catch { return IS_TV } }
+const setTvCtl = (v) => { try { localStorage.setItem(CTL_KEY, v ? '1' : '0') } catch {} }
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 export function fitWin(w) {                // okno vždy celé na obrazovce
@@ -80,8 +82,8 @@ export function customize(arenaCount) {
     </div>
     <fieldset class="tvc-grp tvc-ctl"><legend>Ovládání</legend>
       <label class="tvc-sw"><input type="checkbox" data-ctl ${tvCtlOn() ? 'checked' : ''}><span class="tvc-tg" aria-hidden="true"></span>
-        <span><b>TV ovládání</b><small>Bez tahání: klikni na horní lištu okna (nebo na roh) – okno jde za kurzorem a dalším klikem ho položíš.
-          Jde i šipkami a OK na ovladači, Esc / Zpět zruší.</small></span></label></fieldset>
+        <span><b>TV ovládání</b><small>Velké úchyty pro ovladač (na televizi zapnuté samo). Okno vždy přesuneš i klikem: klikni na horní lištu
+          (nebo roh), okno jde za kurzorem a dalším klikem ho položíš. Jde i šipkami a OK, Esc / Zpět vrátí.</small></span></label></fieldset>
     <div class="row wrap" style="gap:8px;margin-top:14px">
       <button type="button" class="btn grow" data-tile>▦ Rozmístit</button>
       <button type="button" class="btn grow ghost" data-reset>Výchozí TV</button>
