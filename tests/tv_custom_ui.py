@@ -36,7 +36,7 @@ with sync_playwright() as p:
     # výchozí TV + tlačítko ⚙ Okna
     pg.goto(BASE + f'#/t/{tid}/tv'); pg.wait_for_selector('.tv-arenas')
     pg.click('[data-tvcust]'); pg.wait_for_selector('.modal .tvc-sw')
-    assert pg.locator('.modal fieldset').count() == 3, 'Aréna 1, Aréna 2, Celý turnaj'
+    assert pg.locator('.modal .tvc-groups fieldset').count() == 3, 'Aréna 1, Aréna 2, Celý turnaj'
     pg.screenshot(path=OUT + 'tvc_customize.png')
     for k, a in [('arena', 1), ('decks', 1), ('queue', 1), ('feed', 1), ('arena', 2), ('video', 2), ('standings', 0), ('clock', 0), ('qr', 0), ('results', 0)]:
         pg.click(f'.modal input[data-k="{k}"][data-a="{a}"] + .tvc-tg')
@@ -91,6 +91,44 @@ with sync_playwright() as p:
     # menší obrazovka: okna v %, obsah se znovu vejde
     pg.set_viewport_size({'width': 1280, 'height': 720}); pg.wait_for_timeout(500)
     f = fits(pg); assert all(x['ok'] for x in f), f
+
+    # TV ovládání: klik = vzít, okno jde za kurzorem, klik = položit; roh stejně; Esc vrátí; šipky + Enter
+    pg.click('[data-tvcust]'); pg.click('.modal .tvc-ctl .tvc-sw')
+    assert pg.evaluate("localStorage.getItem('bbxu_tv_ctl')") == '1'
+    pg.click('.modal [data-close]'); pg.wait_for_selector('.modal-bg', state='detached')
+    pg.wait_for_selector('.tvc.ctl')
+    pg.click('[data-tvedit]'); pg.wait_for_selector('.tvc.editing')
+    rect = lambda: pg.evaluate(f"(() => {{ const r = document.querySelector('{win}').getBoundingClientRect(); return [r.left, r.top, r.width, r.height] }})()")
+    b0 = rect()
+    bar = pg.locator(f'{win} .tvc-bar').bounding_box()
+    pg.mouse.click(bar['x'] + 40, bar['y'] + 10)                   # vzít (bez tahání)
+    pg.wait_for_selector(f'{win}.carrying'); assert pg.is_visible('.tvc-hint')
+    pg.mouse.move(bar['x'] + 140, bar['y'] + 60, steps=5)          # okno jde za kurzorem bez držení
+    m = rect(); assert abs(m[0] - (b0[0] + 100)) < 3 and abs(m[1] - (b0[1] + 50)) < 3, (b0, m)
+    pg.mouse.click(bar['x'] + 140, bar['y'] + 60)                  # položit
+    pg.wait_for_selector(f'{win}:not(.carrying)'); assert not pg.is_visible('.tvc-hint')
+    b1 = rect(); assert abs(b1[0] - (b0[0] + 100)) < 3, (b0, b1)
+    sv = [w for w in json.loads(pg.evaluate("localStorage.getItem('bbxu_tv_layout')"))['wins'] if w['k'] == 'standings'][0]
+    assert abs(sv['x'] / 100 * 1280 - b1[0]) < 3, sv
+    # roh: klik, posun, klik = větší
+    rs = pg.locator(f'{win} .tvc-rs').bounding_box()
+    pg.mouse.click(rs['x'] + 20, rs['y'] + 20); pg.wait_for_selector(f'{win}.carrying')
+    pg.mouse.move(rs['x'] - 80, rs['y'] - 40, steps=4); pg.mouse.click(rs['x'] - 80, rs['y'] - 40)
+    b2 = rect(); assert abs(b2[2] - (b1[2] - 100)) < 3 and abs(b2[3] - (b1[3] - 60)) < 3, (b1, b2)
+    # Esc během přesunu vrátí okno zpět
+    bar = pg.locator(f'{win} .tvc-bar').bounding_box()
+    pg.mouse.click(bar['x'] + 40, bar['y'] + 10); pg.mouse.move(bar['x'] - 200, bar['y'] + 10, steps=3)
+    pg.keyboard.press('Escape'); pg.wait_for_selector(f'{win}:not(.carrying)')
+    assert all(abs(x - y) < 3 for x, y in zip(rect(), b2)), (rect(), b2)
+    assert pg.locator('.tvc.editing').count() == 1                 # Esc zrušil jen přesun, úpravy běží dál
+    # ovladač: fokus na lištu, Enter = vzít, šipky, Enter = položit
+    pg.focus(f'{win} .tvc-bar'); pg.keyboard.press('Enter'); pg.wait_for_selector(f'{win}.carrying')
+    for _ in range(3): pg.keyboard.press('ArrowRight')
+    pg.keyboard.press('Shift+ArrowDown'); pg.keyboard.press('Enter')
+    pg.wait_for_selector(f'{win}:not(.carrying)')
+    b3 = rect(); assert abs(b3[0] - (b2[0] + 0.03 * 1280)) < 3 and abs(b3[1] - (b2[1] + 0.05 * 720)) < 3, (b2, b3)
+    pg.screenshot(path=OUT + 'tvc_ctl.png')
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.tvc:not(.editing)')
 
     # Výchozí TV rozpis → zpět na původní TV
     pg.click('[data-tvcust]'); pg.click('.modal [data-reset]')

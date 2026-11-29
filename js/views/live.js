@@ -15,7 +15,7 @@ import { enablePush, pushSupport } from '../push.js'
 import { load, queueOf, liveChannel, standingsFor, paused, ptHist, liveBattles, ptLabel, bracketHtml } from './tournament.js'
 import { matchLabel, phaseName } from '../core.js'
 import { icon } from '../icons.js'
-import { loadLayout, saveLayout, customOn, customize, layoutChanged, winKey, winTitle, fitWin } from '../tvlayout.js'
+import { loadLayout, saveLayout, customOn, customize, layoutChanged, winKey, winTitle, fitWin, tvCtlOn } from '../tvlayout.js'
 
 const FIN = { xtreme: ['X', 'Xtreme'], burst: ['B', 'Burst'], over: ['O', 'Over'], spin: ['S', 'Spin'] }
 const finOf = (b) => b.finish || (b.pts === 3 ? 'xtreme' : b.pts === 1 ? 'spin' : null)
@@ -420,7 +420,7 @@ export async function render(main, [id], { tv: tvMode = false } = {}) {
   }
 
   // ═══ vlastní TV: okénka (rozložení v tvlayout.js, jen tohle zařízení) ═══
-  let layout = loadLayout(), editing = false, tvRoot = null
+  let layout = loadLayout(), editing = false, tvRoot = null, drag = null, carry = null
   const wins = new Map()                       // klíč okna → { w, el, body, inner, vkey }
   // změna velikosti okna (tažení, lišta v ✎ Upravit, otočení obrazovky) → obsah se znovu napasuje
   const wro = new ResizeObserver((ents) => { for (const e of ents) { const o = [...wins.values()].find(x => x.body === e.target); if (o) fitWinBody(o) } })
@@ -510,10 +510,13 @@ export async function render(main, [id], { tv: tvMode = false } = {}) {
       mount(tvRoot, html`<div class="tvc-tools" role="toolbar" aria-label="TV rozpis">
         <button type="button" class="btn sm" data-tvcust>⚙ Okna</button>
         <button type="button" class="btn sm" data-tvedit aria-pressed="false">✎ Upravit</button>
-        <a class="btn sm" href="#/t/${id}">Zavřít TV</a></div>`)
+        <a class="btn sm" href="#/t/${id}">Zavřít TV</a></div>
+        <div class="tvc-hint" role="status" aria-live="polite" hidden></div>`)
       main.append(tvRoot)
     }
+    if (!editing && carry) endCarry(false)
     tvRoot.classList.toggle('editing', editing)
+    tvRoot.classList.toggle('ctl', tvCtlOn())
     const edit = tvRoot.querySelector('[data-tvedit]')
     edit.textContent = editing ? '✓ Hotovo' : '✎ Upravit'; edit.setAttribute('aria-pressed', editing); edit.classList.toggle('primary', editing)
     const keep = new Set()
@@ -525,13 +528,15 @@ export async function render(main, [id], { tv: tvMode = false } = {}) {
         const el = document.createElement('section')
         el.className = `tvc-win k-${w.k}`; el.dataset.win = key
         el.setAttribute('aria-label', winTitle(w))
-        mount(el, html`<div class="tvc-bar"><span>${winTitle(w)}</span><button type="button" class="tvc-x" data-tvclose aria-label="Zavřít okno ${winTitle(w)}">✕</button></div>
-          <div class="tvc-body"><div class="tvc-in"></div></div><span class="tvc-rs" aria-hidden="true"></span>`)
+        mount(el, html`<div class="tvc-bar" tabindex="-1" aria-label="Přesunout okno ${winTitle(w)}"><span>${winTitle(w)}</span><button type="button" class="tvc-x" data-tvclose aria-label="Zavřít okno ${winTitle(w)}">✕</button></div>
+          <div class="tvc-body"><div class="tvc-in"></div></div><span class="tvc-rs" tabindex="-1" aria-label="Změnit velikost okna ${winTitle(w)}"></span>`)
         tvRoot.append(el)
         o = { el, body: el.querySelector('.tvc-body'), inner: el.querySelector('.tvc-in'), vkey: null }
         wins.set(key, o); wro.observe(o.body)
       }
       o.w = w; place(o)
+      // v úpravách jdou lišta a roh vybrat i šipkami ovladače (Enter = vzít)
+      for (const h of o.el.querySelectorAll('.tvc-bar, .tvc-rs')) h.tabIndex = editing ? 0 : -1
     }
     for (const [k, o] of wins) if (!keep.has(k)) { wro.unobserve(o.body); o.el.remove(); wins.delete(k) }
   }
@@ -546,30 +551,90 @@ export async function render(main, [id], { tv: tvMode = false } = {}) {
     requestAnimationFrame(() => { for (const o of wins.values()) fitWinBody(o) })
   }
   const refit = () => { for (const o of wins.values()) fitWinBody(o) }
+  // ── přesun (lišta okna) a změna velikosti (roh) v režimu ✎ Upravit; pozice v % obrazovky ──
+  // tahání: stisk – táhni – pusť. TV ovládání (⚙ Okna): klik = vezmi, okno jde za kurzorem / šipkami, klik / OK = polož, Esc = zpět.
+  const hint = (txt) => { const h = tvRoot?.querySelector('.tvc-hint'); if (!h) return; h.hidden = !txt; h.textContent = txt || '' }
+  const toTop = (o) => { o.w.z = Math.max(0, ...layout.wins.map(x => x.z || 0)) + 1; place(o) }
+  function moveBy(g, dx, dy) {                // dx, dy v % obrazovky od začátku
+    const w = g.o.w
+    if (g.mode === 'move') { w.x = g.x + dx; w.y = g.y + dy } else { w.w = g.w + dx; w.h = g.h + dy }
+    fitWin(w); place(g.o)
+    if (g.mode === 'size') fitWinBody(g.o)
+  }
+  const grab = (o, mode, e) => ({ o, mode, sx: e?.clientX ?? null, sy: e?.clientY ?? null, kx: 0, ky: 0, x: o.w.x, y: o.w.y, w: o.w.w, h: o.w.h })
+  function startCarry(o, mode, e) {
+    toTop(o)
+    carry = grab(o, mode, e)
+    carry.moved = 0
+    o.el.classList.add('carrying'); tvRoot.classList.add('carrying')
+    hint(`${mode === 'move' ? 'Přesun' : 'Velikost'} · ${winTitle(o.w)} – pohni kurzorem nebo šipkami, klikni / OK = položit, Esc = zpět`)
+  }
+  function endCarry(ok) {
+    const g = carry; if (!g) return
+    carry = null
+    if (!ok) { Object.assign(g.o.w, { x: g.x, y: g.y, w: g.w, h: g.h }); place(g.o) }
+    g.o.el.classList.remove('carrying'); tvRoot?.classList.remove('carrying'); hint('')
+    fitWinBody(g.o); saveLayout(layout)
+    // fokus zpátky na úchyt, ať jde ovladačem pokračovat
+    g.o.el.querySelector(g.mode === 'move' ? '.tvc-bar' : '.tvc-rs')?.focus?.({ preventScroll: true })
+  }
+  const carryMove = (e) => {
+    if (!carry) return
+    if (carry.sx == null) { carry.sx = e.clientX; carry.sy = e.clientY; return }   // vzato z klávesnice: kurzor od teď
+    const px = e.clientX - carry.sx, py = e.clientY - carry.sy
+    carry.moved = Math.max(carry.moved, Math.hypot(px, py))
+    moveBy(carry, px / innerWidth * 100 + carry.kx, py / innerHeight * 100 + carry.ky)
+  }
+  // další klik kamkoli = položit (zachytit dřív, než klik doputuje k tlačítkům pod oknem)
+  const carryDown = (e) => {
+    if (!carry) return
+    e.preventDefault(); e.stopPropagation()
+    endCarry(true)
+    eatClick()
+  }
+  // klik, který okno vzal / položil, nesmí nic dalšího spustit (ani tlačítko pod oknem)
+  function eatClick() {
+    const eat = (ev) => { ev.preventDefault(); ev.stopPropagation() }
+    addEventListener('click', eat, { capture: true, once: true })
+    setTimeout(() => removeEventListener('click', eat, { capture: true }), 600)
+  }
+  // stisk – táhni – pusť funguje i v TV ovládání: puštění po skutečném tažení okno položí
+  const carryUp = () => { if (carry && carry.moved > 12) endCarry(true) }
   if (tvMode) {
-    // přesun (lišta okna) a změna velikosti (roh) v režimu ✎ Upravit; pozice v % obrazovky
-    let drag = null
+    addEventListener('pointermove', carryMove)
+    addEventListener('pointerdown', carryDown, true)
+    addEventListener('pointerup', carryUp)
     on(main, 'pointerdown', '.tvc-win', (e, el) => {
-      if (!editing || e.target.closest('[data-tvclose]')) return
+      if (!editing || carry || e.target.closest('[data-tvclose]')) return
       const o = wins.get(el.dataset.win); if (!o) return
-      o.w.z = Math.max(0, ...layout.wins.map(x => x.z || 0)) + 1; place(o)
+      toTop(o)
       const mode = e.target.closest('.tvc-rs') ? 'size' : e.target.closest('.tvc-bar') ? 'move' : null
       if (!mode) return
       e.preventDefault()
-      drag = { o, mode, sx: e.clientX, sy: e.clientY, x: o.w.x, y: o.w.y, w: o.w.w, h: o.w.h }
+      if (tvCtlOn()) {
+        startCarry(o, mode, e)
+        eatClick()
+        return
+      }
+      drag = grab(o, mode, e)
       el.setPointerCapture?.(e.pointerId)
       el.classList.add('dragging')
     })
     on(main, 'pointermove', '.tvc-win', (e) => {
       if (!drag) return
-      const dx = (e.clientX - drag.sx) / innerWidth * 100, dy = (e.clientY - drag.sy) / innerHeight * 100, w = drag.o.w
-      if (drag.mode === 'move') { w.x = drag.x + dx; w.y = drag.y + dy } else { w.w = drag.w + dx; w.h = drag.h + dy }
-      fitWin(w); place(drag.o)
-      if (drag.mode === 'size') fitWinBody(drag.o)
+      moveBy(drag, (e.clientX - drag.sx) / innerWidth * 100, (e.clientY - drag.sy) / innerHeight * 100)
     })
     const endDrag = () => { if (!drag) return; drag.o.el.classList.remove('dragging'); fitWinBody(drag.o); drag = null; saveLayout(layout) }
     on(main, 'pointerup', '.tvc-win', endDrag)
     on(main, 'pointercancel', '.tvc-win', endDrag)
+    // ovladač / klávesnice: Enter na liště nebo rohu = vzít; šipky hýbou (Shift = víc); Enter = položit
+    on(main, 'keydown', '.tvc-bar, .tvc-rs', (e, h) => {
+      if (!editing || carry || (e.key !== 'Enter' && e.key !== ' ')) return
+      if (e.target.closest('[data-tvclose]')) return
+      const o = wins.get(h.closest('.tvc-win').dataset.win); if (!o) return
+      e.preventDefault(); e.stopPropagation()       // ať ten samý Enter okno hned nepoloží
+      startCarry(o, h.classList.contains('tvc-rs') ? 'size' : 'move', null)
+    })
     on(main, 'click', '[data-tvclose]', (e, b) => {
       const key = b.closest('.tvc-win').dataset.win
       layout.wins = layout.wins.filter(w => winKey(w) !== key); saveLayout(layout); layoutChanged()
@@ -582,7 +647,24 @@ export async function render(main, [id], { tv: tvMode = false } = {}) {
     if (!customOn()) return window.dispatchEvent(new HashChangeEvent('hashchange'))   // zpět na výchozí TV
     layout = loadLayout(); drawTV()
   }
-  const onKey = (e) => { if (tvMode && editing && e.key === 'Escape' && !document.querySelector('.modal-bg')) { editing = false; syncWins() } }
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+  const onKey = (e) => {
+    if (!tvMode || document.querySelector('.modal-bg')) return
+    if (carry) {
+      const k = ARROWS[e.key]
+      if (k) {
+        e.preventDefault()
+        const step = e.shiftKey ? 5 : 1
+        carry.kx += k[0] * step; carry.ky += k[1] * step
+        moveBy(carry, carry.kx, carry.ky)
+        return
+      }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); endCarry(true); return }
+      if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack' || e.key === 'BrowserBack') { e.preventDefault(); endCarry(false); return }
+      return
+    }
+    if (editing && e.key === 'Escape') { editing = false; syncWins() }
+  }
   window.addEventListener('bbx:tvlayout', onLayout)
   window.addEventListener('keydown', onKey)
   if (tvMode) addEventListener('resize', refit)
@@ -707,6 +789,7 @@ export async function render(main, [id], { tv: tvMode = false } = {}) {
   return () => { off(); clearInterval(poll); clearInterval(vpoll); clearInterval(tick)
     ro.disconnect(); removeEventListener('resize', syncVideos); layer.remove()
     clearTimeout(flashT); window.removeEventListener('bbx:countdown-over', draw)
-    window.removeEventListener('bbx:tvlayout', onLayout); window.removeEventListener('keydown', onKey); removeEventListener('resize', refit); wro.disconnect()
+    window.removeEventListener('bbx:tvlayout', onLayout); window.removeEventListener('keydown', onKey);
+    removeEventListener('pointermove', carryMove); removeEventListener('pointerdown', carryDown, true); removeEventListener('pointerup', carryUp); removeEventListener('resize', refit); wro.disconnect()
     document.querySelector('.lv-flash')?.remove(); document.body.classList.remove('tv') }
 }

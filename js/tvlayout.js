@@ -25,6 +25,11 @@ export function loadLayout() {
 export const saveLayout = (l) => { try { localStorage.setItem(KEY, JSON.stringify({ wins: l.wins })) } catch {} }
 export const customOn = () => loadLayout().wins.length > 0
 
+// TV ovládání: přesun / velikost klepnutím (klik = vezmi, okno jde za kurzorem, další klik = polož) – pro ovladač TV
+const CTL_KEY = 'bbxu_tv_ctl'
+export const tvCtlOn = () => { try { return localStorage.getItem(CTL_KEY) === '1' } catch { return false } }
+const setTvCtl = (v) => { try { v ? localStorage.setItem(CTL_KEY, '1') : localStorage.removeItem(CTL_KEY) } catch {} }
+
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 export function fitWin(w) {                // okno vždy celé na obrazovce
   w.w = clamp(w.w, 8, 100); w.h = clamp(w.h, 8, 100)
@@ -73,6 +78,10 @@ export function customize(arenaCount) {
         ${ARENA_KINDS.map(([k, label, hint]) => sw(k, a, label, hint))}</fieldset>`)}
       <fieldset class="tvc-grp"><legend>Celý turnaj</legend>${GLOBAL_KINDS.map(([k, label, hint]) => sw(k, 0, label, hint))}</fieldset>
     </div>
+    <fieldset class="tvc-grp tvc-ctl"><legend>Ovládání</legend>
+      <label class="tvc-sw"><input type="checkbox" data-ctl ${tvCtlOn() ? 'checked' : ''}><span class="tvc-tg" aria-hidden="true"></span>
+        <span><b>TV ovládání</b><small>Bez tahání: klikni na horní lištu okna (nebo na roh) – okno jde za kurzorem a dalším klikem ho položíš.
+          Jde i šipkami a OK na ovladači, Esc / Zpět zruší.</small></span></label></fieldset>
     <div class="row wrap" style="gap:8px;margin-top:14px">
       <button type="button" class="btn grow" data-tile>▦ Rozmístit</button>
       <button type="button" class="btn grow ghost" data-reset>Výchozí TV</button>
@@ -84,6 +93,7 @@ export function customize(arenaCount) {
         else l.wins = l.wins.filter(w => !(w.k === k && (w.a || 0) === a))
         saveLayout(l); layoutChanged()
       })
+      on(box, 'change', 'input[data-ctl]', (e, cb) => { setTvCtl(cb.checked); layoutChanged() })
       on(box, 'click', '[data-tile]', () => { const l = loadLayout(); tile(l.wins); saveLayout(l); layoutChanged() })
       on(box, 'click', '[data-reset]', () => { saveLayout({ wins: [] }); close(); layoutChanged() })
     },

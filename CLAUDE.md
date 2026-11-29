@@ -86,6 +86,10 @@ Komunikuj **česky**, celé UI je česky.
   (`fitWinBody`: binární hledání měřítka, `transform: scale`, virtuální šířka ≥ `MIN_W[druh]`, aréna / decky / hodiny / QR na střed;
   ResizeObserver na každém okně). `✎ Upravit` = lišta (přesun) + roh (velikost) + ✕, Esc konec; změny `bbx:tvlayout` přepínají
   výchozí ↔ okénka. První okénka z výchozí TV se po zavření okna s přepínači rozmístí do mřížky (`tile`).
+  **TV ovládání** (přepínač v `⚙ Okna`, `localStorage bbxu_tv_ctl`, `tvCtlOn()`; `.tvc.ctl` = větší úchyty): v úpravách klik na lištu / roh
+  = vzít (`startCarry`, `.carrying`, nápověda `.tvc-hint`), okno jde za kurzorem bez držení, další klik = položit (`carryDown` v capture,
+  `eatClick` spolkne klik), tažení s puštěním funguje dál; lišta a roh mají v úpravách `tabindex` → Enter vzít, šipky ±1 % (Shift 5 %),
+  Enter položit, Esc / Backspace / Zpět vrátí. Bez TV ovládání klasické tažení.
 - Historie bodů (`ptHist` / `matchHist` v tournament.js): žetony +1 / +2 O / +2 B / +2 / +3, remíza = R u obou – body hráče
   vlevo a vpravo u středu, v pořadí. Swiss řádky a Můj Status (`matchRow`): dohrané hry z `points` (`loadPoints`,
   stahuje se znovu jen po nové hře; BO3 = řádek na hru s číslem) + rozehraná z `matches.live_state`. TV: jen
