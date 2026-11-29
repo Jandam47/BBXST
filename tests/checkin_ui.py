@@ -140,9 +140,25 @@ with sync_playwright() as p:
 
     # ── nápověda ──
     h1.click('.help-btn') if h1.url.endswith('#/') else go(h1, '/', '.help-btn')
-    go(h1, '/', '.help-btn'); h1.click('.help-btn'); h1.wait_for_selector('.help-nav')
+    go(h1, '/', '.help-btn'); h1.click('.help-btn'); h1.wait_for_selector('#help-q')
+    assert h1.locator('.help-nav').count() == 0
     h1.screenshot(path=OUT + '208_help.png')
-    h1.click('.help-nav [data-k=points]'); h1.wait_for_selector('#h-points[open] .help-pts')
+    h1.click('#h-points summary'); h1.wait_for_selector('#h-points[open] .help-pts')
+    # hledání: bez diakritiky, otevře jen sekce se shodou a zvýrazní ji
+    h1.fill('#help-q', 'warning'); h1.wait_for_timeout(400)
+    vis = h1.eval_on_selector_all('.help-sec:not([hidden])', 'els => els.map(e => e.id)')
+    assert 'h-ripper' in vis and 'h-points' not in vis, vis
+    assert h1.locator('#h-ripper[open] mark').count() >= 1
+    h1.fill('#help-q', 'rozstrel'); h1.wait_for_timeout(400)
+    assert 'h-fashion' in h1.eval_on_selector_all('.help-sec:not([hidden])', 'els => els.map(e => e.id)')
+    h1.fill('#help-q', 'vstupne'); h1.wait_for_timeout(400)              # bez háčků najde „vstupné“
+    assert h1.locator('.help-sec:not([hidden]) mark').count() >= 1
+    h1.screenshot(path=OUT + '208b_help_search.png')
+    h1.fill('#help-q', 'xyzqw'); h1.wait_for_timeout(400)
+    assert h1.is_visible('.help-none') and h1.locator('.help-sec:not([hidden])').count() == 0
+    h1.fill('#help-q', ''); h1.wait_for_timeout(400)
+    assert h1.locator('.help-sec:not([hidden])').count() == h1.locator('.help-sec').count()
+    assert h1.locator('#h-points[open]').count() == 1 and h1.locator('.help-body mark').count() == 0
     h1.wait_for_timeout(500)
     h1.screenshot(path=OUT + '209_help_points.png')
     go(h1, '/help?k=judge', '#h-judge[open]')

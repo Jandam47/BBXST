@@ -1296,9 +1296,10 @@ button.chip.on { background: var(--bolt); color: var(--bolt-ink); border-color: 
 
 /* ── nápověda (21) ───────────────────────────────── */
 .help-btn { min-width: 36px; justify-content: center; font-family: var(--display); font-weight: 700; font-size: 17px; }
-.help-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 16px; }
-.help-nav a { padding: 6px 10px; border: 1px solid var(--line); color: var(--muted); font-size: 14px; text-decoration: none; }
-.help-nav a:hover, .help-nav a:focus-visible { border-color: var(--cyan); color: var(--cyan); }
+.help-search { margin: 14px 0 16px; display: grid; gap: 6px; }
+.help-search .input { width: 100%; font-size: 16px; }
+.help-hits:empty { display: none; }
+.help-body mark { background: rgba(var(--bolt-rgb),.28); color: inherit; border-radius: 3px; padding: 0 1px; }
 .help-sec { scroll-margin-top: 70px; }
 .help-sec summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
 .help-sec summary::-webkit-details-marker { display: none; }

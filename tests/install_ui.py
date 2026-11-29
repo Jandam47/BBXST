@@ -20,7 +20,7 @@ with sync_playwright() as p:
     m1 = json.loads(pg.request.get(BASE + 'manifest.json').text()); m2 = json.loads(pg.request.get(BASE + 'bbxst.webmanifest').text())
     assert m1['scope'] == './index.html' and m2['scope'] == './bbxst.html'
     # holá adresa složky → index.html (hash zůstane)
-    pg.goto(BASE + '#/help'); pg.wait_for_selector('.help-nav')
+    pg.goto(BASE + '#/help'); pg.wait_for_selector('#help-q')
     assert pg.url.endswith('/index.html#/help'), pg.url
 
     # profil: karta instalace

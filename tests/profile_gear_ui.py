@@ -63,7 +63,7 @@ with sync_playwright() as p:
     h.click('.prof-gear'); sec(h, 'Aplikace'); sec(h, 'Aplikace na plochu'); h.wait_for_selector('#inst-card .inst-row')
     h.screenshot(path=OUT + '306_settings_install.png')
     h.click('.modal [data-close]')
-    h.click('.prof-gear'); sec(h, 'Aplikace'); sec(h, 'Nápověda'); h.wait_for_selector('.help-nav')
+    h.click('.prof-gear'); sec(h, 'Aplikace'); sec(h, 'Nápověda'); h.wait_for_selector('#help-q')
 
     # sdílet profil
     h.goto(BASE + '#/me'); h.wait_for_selector('.prof-gear')

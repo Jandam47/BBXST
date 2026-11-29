@@ -131,6 +131,17 @@ const S = [
       <li>Skončený nebo zrušený trénink může leader nebo zástupce <b>smazat</b> (tlačítko v archivu tréninku). Smažou se i všechny jeho souboje – zmizí z historie, comb, mety komunity, Standings i stats. Nejde to vrátit.</li>
       <li><b>Standings z tréninků</b> (Hráči → Trénink, nebo odkaz na stránce komunity) vidí jen členové komunity: pořadí jen ze soubojů na jejích trénincích – výhry, úspěšnost nebo body, za celé období, 90 nebo 30 dní.</li>
     </ul>`],
+  ['fashion', 'Fashion show', html`
+    <ul>
+      <li>Fashion show je soutěž v tom, kdo má nejhezčí beyblady (a klidně i cosplay). Zakládá ho organizátor v kolečku <b>Založ akci → Fashion</b> a určí, kolik beybladů každý soutěžící ukazuje (1–3). Beye se můžou opakovat.</li>
+      <li><b>Soutěžící</b> se přihlásí na stránce akce a vyplní své beyblady. Má-li je už v turnajovém decku, stačí <i>⇩ Převést deck z turnaje</i>.</li>
+      <li><b>Design judge</b> se přihlásí sám tlačítkem <i>Chci být design judge</i> (potřebuje účet). Judge zároveň nesoutěží. Odhlásit se jde jen před startem.</li>
+      <li>Po spuštění se pořadí na molu náhodně zamíchá. Kdo je na řadě, dostane upozornění „Jsi na molu“ a judge „Jdi hodnotit“. Když ohodnotí všichni judge, vyvolá se další soutěžící sám (organizátor může i dřív).</li>
+      <li>Každý judge dává: <b>celkový design 0–10</b>, <b>sladěnost 0–5</b>, <b>cosplay 0–5</b>, <b>unikátnost 0–3</b> a navíc <b>+1 za dojem</b> – nejvýš 24 bodů. Body nikdo nevidí až do vyhlášení.</li>
+      <li><b>Vyhlášení</b> běží postupně (hlavně na TV): nejdřív 4. a další místa, pak 3., 2. a nakonec vítěz. Shoda bodů = dělené místo.</li>
+      <li>Shoda na <b>1. místě</b> → <b>rozstřel</b>: judge hlasují (hlas = +1). Když je i potom shoda, náhodně vybraný judge se stane <b>boss of fashion</b> a vítěze určí sám.</li>
+      <li>Umístění 1.–3. se ukazují v profilu hráče.</li>
+    </ul>`],
   ['ripper', 'Ripper – soutěž v síle odpalu', html`
     <ul>
       <li>Ripper zakládá organizátor v kolečku <b>Založ akci → Ripper</b>: počet odpalů na hráče, počet arén (každá aréna = judge s BBXST a Battle Passem), maximum hráčů, vítěz podle <b>nejsilnějšího odpalu</b> (shodu rozhodne druhý nejlepší), průměru nebo součtu, beyblade – <b>vlastní</b> (hráč ho vyplní v přihlášce) nebo <b>pořadatele</b> (půjčuje se u arény) a jestli se pálí na <b>winderu</b>, <b>stringu</b>, nebo na <b>obojím</b> (hráč si ho pak může měnit i mezi pokusy a judge u každého odpalu zadá, na čem pálil).</li>
@@ -166,23 +177,69 @@ const S = [
     </ul>`],
 ]
 
+// hledání bez diakritiky a velikosti písmen
+const norm = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
 export function render(main) {
   const k = new URLSearchParams(location.hash.split('?')[1] || '').get('k')
   mount(main, html`
     <h1>Jak na to</h1>
-    <p class="muted" style="margin-top:6px">Krátce o turnajích, bodování, judgování, živém přenosu a tréninku.</p>
-    <nav class="help-nav" aria-label="Obsah nápovědy">${S.map(([id, t]) => html`<a href="#/help?k=${id}" data-k="${id}">${t}</a>`)}</nav>
+    <p class="muted" style="margin-top:6px">Krátce o turnajích, bodování, judgování, živém přenosu, tréninku, Ripperu a fashion show.</p>
+    <div class="help-search">
+      <input class="input" type="search" id="help-q" placeholder="Hledat v nápovědě – třeba vstupenka, warning, pauza…" aria-label="Hledat v nápovědě" autocomplete="off">
+      <span class="help-hits small muted" aria-live="polite"></span>
+    </div>
     <div class="stack help">${S.map(([id, t, body]) => html`
       <details class="card help-sec" id="h-${id}" ${id === k ? 'open' : ''}>
         <summary><h2>${t}</h2></summary>
         <div class="help-body">${body}</div>
-      </details>`)}</div>`)
-  on(main, 'click', '[data-k]', (e, a) => {
-    e.preventDefault()
-    const sec = main.querySelector('#h-' + a.dataset.k)
-    sec.open = true
-    history.replaceState(null, '', '#/help?k=' + a.dataset.k)
-    sec.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      </details>`)}</div>
+    <div class="empty help-none" hidden>Nic jsme nenašli. Zkus jiné slovo, nebo se zeptej v Komunikaci → Dotazy a připomínky.</div>`)
+
+  const secs = [...main.querySelectorAll('.help-sec')].map(el => {
+    const body = el.querySelector('.help-body')
+    return { el, body, orig: body.innerHTML, text: norm(el.textContent), wasOpen: el.open }
   })
+  const input = main.querySelector('#help-q'), hits = main.querySelector('.help-hits'), none = main.querySelector('.help-none')
+
+  // zvýraznění shod v textu sekce (jen textové uzly, obsah nápovědy je náš)
+  function mark(body, words) {
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT)
+    const nodes = []
+    while (walker.nextNode()) nodes.push(walker.currentNode)
+    for (const n of nodes) {
+      // normalizovaný text po znacích + mapa zpět na pozice v původním textu (kvůli diakritice)
+      const t = n.nodeValue, map = []; let flat = ''
+      for (let i = 0; i < t.length; i++) { const c = norm(t[i]); flat += c; for (let j = 0; j < c.length; j++) map.push(i) }
+      const ranges = []
+      for (const w of words) { let from = 0, at; while ((at = flat.indexOf(w, from)) >= 0) { ranges.push([map[at], map[at + w.length - 1] + 1]); from = at + w.length } }
+      if (!ranges.length) continue
+      ranges.sort((a, b) => a[0] - b[0])
+      const frag = document.createDocumentFragment(); let pos = 0
+      for (const [a, b] of ranges) {
+        if (a < pos) continue
+        frag.append(t.slice(pos, a)); const m = document.createElement('mark'); m.textContent = t.slice(a, b); frag.append(m); pos = b
+      }
+      frag.append(t.slice(pos)); n.replaceWith(frag)
+    }
+  }
+  function search() {
+    const words = norm(input.value).split(/\s+/).filter(w => w.length >= 2)
+    let n = 0
+    for (const s of secs) {
+      s.body.innerHTML = s.orig      // vrátit bez zvýraznění (statický obsah nápovědy)
+      if (!words.length) { s.el.hidden = false; s.el.open = s.wasOpen; continue }
+      const ok = words.every(w => s.text.includes(w))
+      s.el.hidden = !ok; s.el.open = ok
+      if (ok) { n++; mark(s.body, words) }
+    }
+    none.hidden = !words.length || n > 0
+    hits.textContent = words.length ? (n ? `Nalezeno v ${n} ${n === 1 ? 'sekci' : 'sekcích'}` : '') : ''
+  }
+  let tmr
+  on(main, 'input', '#help-q', () => { clearTimeout(tmr); tmr = setTimeout(search, 120) })
+  main.addEventListener('toggle', (e) => {          // ručně otevřené / zavřené sekce si pamatujeme pro návrat z hledání
+    const s = secs.find(x => x.el === e.target); if (s && !input.value.trim()) s.wasOpen = s.el.open
+  }, true)
   if (k) setTimeout(() => main.querySelector('#h-' + k)?.scrollIntoView({ block: 'start' }), 50)
 }
