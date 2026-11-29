@@ -75,8 +75,12 @@ with sync_playwright() as p:
 
     # hráč skrytý meeting nevidí
     h1.goto(BASE + '#/'); h1.reload(); h1.wait_for_selector('.t-card')
-    h1.click('.tabs [data-f=all]')
     assert 'Porada organizátorů' not in h1.inner_text('#t-list')
+    # dlaždice filtru: Aktivní (výchozí) · Moje · Odehrané · Liga
+    assert h1.locator('.home-tiles .ht').count() == 4 and h1.locator('.ht-upcoming.on').count() == 1
+    h1.click('.ht-league'); h1.wait_for_selector('.ht-league.on')
+    assert h1.locator('.ht-upcoming.on').count() == 0
+    h1.click('.ht-upcoming')
     h1.goto(BASE + f'#/t/{mid}'); h1.wait_for_timeout(1200)
     assert h1.locator('.t-head').count() == 0
 

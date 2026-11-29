@@ -2,12 +2,13 @@
 //  Hlavní stránka (turnaje a akce) + formulář pro založení / úpravu
 // ════════════════════════════════════════════════════════════════
 import { sb, state, rpc, q, errMsg, isLoggedIn, canManage } from '../supa.js'
-import { html, mount, on, formData, toast, busy, statusPill, fmtDate, fmtTime, toLocalInput, fromLocalInput, plural, EVENT_TYPES, kindLabel } from '../ui.js'
+import { html, raw, mount, on, formData, toast, busy, statusPill, fmtDate, fmtTime, toLocalInput, fromLocalInput, plural, EVENT_TYPES, kindLabel } from '../ui.js'
 import { DEFAULT_BO, FORMATS, REGIONS } from '../core.js'
 import { trainingForm } from './communities.js'
 import { backupDue } from '../admin.js'
 import { createTree, openCreateWheel } from '../create-wheel.js'
 import { loadParts, deckEditor, bindDeckEditor } from '../parts.js'
+import { icon } from '../icons.js'
 
 export async function renderList(main, _p, ctx) {
   const [all, leads, invites, lastBackup, leagues] = await Promise.all([
@@ -50,12 +51,15 @@ export async function renderList(main, _p, ctx) {
       if (filter === 'upcoming') return !['finished', 'canceled'].includes(t.status)
       if (filter === 'mine') return mine.has(t.id)
       if (filter === 'past') return ['finished', 'canceled'].includes(t.status)
+      if (filter === 'league') return !!t.league
       return true
     })
+    // liga: nejdřív běžící a nadcházející, pak odehrané
+    if (filter === 'league') list.sort((a, b) => (['finished', 'canceled'].includes(a.status) ? 1 : 0) - (['finished', 'canceled'].includes(b.status) ? 1 : 0))
     mount(main.querySelector('#t-list'), list.length ? list.map(card) : html`
-      <div class="empty">${filter === 'upcoming' ? 'Teď není vypsaný žádný turnaj ani akce.' : filter === 'mine' ? 'Zatím nejsi v žádném turnaji.' : 'Nic nenalezeno.'}
+      <div class="empty">${filter === 'upcoming' ? 'Teď není vypsaný žádný turnaj ani akce.' : filter === 'mine' ? 'Zatím nejsi v žádném turnaji.' : filter === 'league' ? 'Zatím tu není žádný ligový turnaj.' : 'Nic nenalezeno.'}
       ${region ? html`<br><span class="muted small">Zobrazený kraj: ${region}</span><br><button class="btn" data-act="all-regions">Všechny kraje</button>` : ''}
-      ${filter !== 'past' ? html`<br><button class="btn" data-f="past">Projít odehrané</button>` : ''}</div>`)
+      ${filter !== 'past' && filter !== 'league' ? html`<br><button class="btn" data-f="past">Projít odehrané</button>` : ''}</div>`)
   }
 
   const card = (t) => html`
@@ -83,10 +87,7 @@ export async function renderList(main, _p, ctx) {
       <span><b>Čas na zálohu dat</b><br><span class="muted small">${lastBackup ? `Poslední záloha je z ${fmtDate(lastBackup)}.` : 'Zálohu jsi ještě nestáhl.'} Stáhneš ji v profilu.</span></span></a>` : ''}
     <div class="row between wrap" style="gap:12px">
       <h1>Turnaje a akce</h1>
-      <div class="row">
-        <a class="btn sm ghost help-btn" href="#/help" aria-label="Nápověda – jak na to">?</a>
-        ${tree ? html`<button class="btn primary sm create-btn" data-act="create" aria-haspopup="dialog">+ Založ akci</button>` : ''}
-      </div>
+      <a class="btn sm ghost help-btn" href="#/help" aria-label="Nápověda – jak na to">?</a>
     </div>
     <div class="row home-find" style="margin-top:14px;gap:8px">
       <input class="input" type="search" placeholder="Hledat…" id="t-q" aria-label="Hledat turnaj">
@@ -95,14 +96,19 @@ export async function renderList(main, _p, ctx) {
         ${REGIONS.map(r => html`<option value="${r}" ${r === region ? 'selected' : ''}>${r}</option>`)}
       </select>
     </div>
-    <div class="tabs" role="tablist">
-      <button type="button" data-f="upcoming" class="on">Nadcházející</button>
-      ${mine.size ? html`<button type="button" data-f="mine">Moje</button>` : ''}
-      <button type="button" data-f="past">Odehrané</button>
-      <button type="button" data-f="all">Vše</button>
+    <div class="home-tiles" role="tablist" aria-label="Které akce ukázat">
+      ${TILES.map(([f, label, ico]) => html`<button type="button" role="tab" class="ht ht-${f} ${f === filter ? 'on' : ''}" data-f="${f}" aria-selected="${f === filter}">
+        <span class="ico">${raw(icon(ico))}</span><span class="lb">${label}</span></button>`)}
     </div>
     <div id="t-list" class="stack"></div>
-    ${!isLoggedIn() ? html`<p class="hint" style="text-align:center;margin-top:24px">Máš účet? <a href="#/login">Přihlas se</a> – výsledky se ti budou ukládat do profilu.</p>` : ''}`)
+    ${!isLoggedIn() ? html`<p class="hint" style="text-align:center;margin-top:24px">Máš účet? <a href="#/login">Přihlas se</a> – výsledky se ti budou ukládat do profilu.</p>` : ''}
+    ${tree ? html`<nav class="create-bar" aria-label="Založit akci">
+      <span class="cb-bolt" aria-hidden="true">${raw(BOLT)}</span>
+      <button type="button" class="create-btn" data-act="create" aria-haspopup="dialog"><span>+ Založit akci</span></button>
+      <span class="cb-bolt r" aria-hidden="true">${raw(BOLT)}</span>
+    </nav>` : ''}`)
+  // druhá lišta dole (jako u turnaje) jen pro ty, kdo smí zakládat
+  if (tree) document.body.classList.add('has-createbar')
 
   on(main, 'input', '#t-q', (e, el) => { query = el.value; draw() })
   on(main, 'click', '[data-act=all-regions]', () => {
@@ -116,11 +122,17 @@ export async function renderList(main, _p, ctx) {
   on(main, 'click', '[data-act=create]', () => openCreateWheel(tree))
   on(main, 'click', '[data-f]', (e, el) => {
     filter = el.dataset.f
-    main.querySelectorAll('.tabs [data-f]').forEach(a => a.classList.toggle('on', a.dataset.f === filter))
+    main.querySelectorAll('.home-tiles [data-f]').forEach(a => { a.classList.toggle('on', a.dataset.f === filter); a.setAttribute('aria-selected', a.dataset.f === filter) })
     draw()
   })
   draw()
+  return () => document.body.classList.remove('has-createbar')
 }
+
+// dlaždice filtru na hlavní stránce: [filtr, popisek, ikona] – barvy v CSS (.ht-*)
+const TILES = [['upcoming', 'Aktivní', 'live'], ['mine', 'Moje', 'ticket'], ['past', 'Odehrané', 'flag'], ['league', 'Liga', 'trophy']]
+// blesk vedle tlačítka „Založit akci“
+const BOLT = `<svg viewBox="0 0 24 40" width="22" height="36" fill="none" stroke-linejoin="round"><path d="M15 1 3 22h8l-3 17L21 15h-8l2-14z"/></svg>`
 
 // ────────────────────────────────────────────────────────────────
 export async function renderEditor(main, [kindArg, id]) {

@@ -10,6 +10,7 @@ const S = [
     <ul>
       <li>Web najdeš na <b>bbxu.cz</b>. Aplikaci si přidej na plochu: <b>Profil → ozubené kolečko ⚙ → Aplikace → Instalace</b> (host bez účtu má kartu přímo v profilu). BBXU (turnaje) a BBXST (počítadlo / judge) se instalují zvlášť – na plochu si dej obě.</li>
       <li>V profilu si nastav nick, avatara a kraj. Nick je vidět v pořadí i na TV. Nick se sprostým nebo urážlivým slovem nejde uložit.</li>
+      <li>Na hlavní stránce přepínáš dlaždicemi: <b>Aktivní</b> (registrace a běžící akce), <b>Moje</b> (kde jsi přihlášený), <b>Odehrané</b> a <b>Liga</b> (jen ligové turnaje). Hledat jde i podle názvu, místa nebo kraje.</li>
     </ul>`],
   ['reg', 'Registrace a vstupenka', html`
     <ul>
@@ -123,7 +124,7 @@ const S = [
     </ul>`],
   ['org', 'Pro organizátory', html`
     <ul>
-      <li>Akci založíš na hlavní stránce tlačítkem <b>Založ akci</b> → kolečko: Casual (trénink, meeting), Fashion, Turnaje (Deathmatch, Klasika 3v3, ligový turnaj).</li>
+      <li>Akci založíš na hlavní stránce žlutým tlačítkem <b>+ Založit akci</b> dole nad lištou → kolečko: Casual (trénink, meeting), Fashion, Turnaje (Deathmatch, Klasika 3v3, ligový turnaj).</li>
       <li>U turnaje vyplň <b>kraj</b> (u ostatních akcí je nepovinný). Hráči si pak na hlavní stránce vyfiltrují akce ze svého kraje.</li>
       <li><b>Kontrola registrací</b> (záložka Hráči): načti QR kód nebo klepni na hráče, odškrtej tři beyblady a <i>Potvrdit registraci</i>. Kdo nepřišel → <i>Vyřadit</i>. Zelená = zkontrolováno, žlutá = čeká, červená = vyřazen.</li>
       <li>Turnaj jde spustit, až jsou všichni zkontrolovaní. Výjimečně <i>⚠ Spustit bez kontroly registrací</i>.</li>
@@ -148,7 +149,7 @@ const S = [
     </ul>`],
   ['fashion', 'Fashion show', html`
     <ul>
-      <li>Fashion show je soutěž v tom, kdo má nejhezčí beyblady (a klidně i cosplay). Zakládá ho organizátor v kolečku <b>Založ akci → Fashion</b> a určí, kolik beybladů každý soutěžící ukazuje (1–3). Beye se můžou opakovat.</li>
+      <li>Fashion show je soutěž v tom, kdo má nejhezčí beyblady (a klidně i cosplay). Zakládá ho organizátor v kolečku <b>+ Založit akci → Fashion</b> a určí, kolik beybladů každý soutěžící ukazuje (1–3). Beye se můžou opakovat.</li>
       <li><b>Soutěžící</b> se přihlásí na stránce akce a vyplní své beyblady. Má-li je už v turnajovém decku, stačí <i>⇩ Převést deck z turnaje</i>.</li>
       <li><b>Design judge</b> se přihlásí sám tlačítkem <i>Chci být design judge</i> (potřebuje účet). Judge zároveň nesoutěží. Odhlásit se jde jen před startem.</li>
       <li>Po spuštění se pořadí na molu náhodně zamíchá. Kdo je na řadě, dostane upozornění „Jsi na molu“ a judge „Jdi hodnotit“. Když ohodnotí všichni judge, vyvolá se další soutěžící sám (organizátor může i dřív).</li>
@@ -159,7 +160,7 @@ const S = [
     </ul>`],
   ['ripper', 'Ripper – soutěž v síle odpalu', html`
     <ul>
-      <li>Ripper zakládá organizátor v kolečku <b>Založ akci → Ripper</b>: počet odpalů na hráče, počet arén (každá aréna = judge s BBXST a Battle Passem), maximum hráčů, vítěz podle <b>nejsilnějšího odpalu</b> (shodu rozhodne druhý nejlepší), průměru nebo součtu, beyblade – <b>vlastní</b> (hráč ho vyplní v přihlášce) nebo <b>pořadatele</b> (půjčuje se u arény) a jestli se pálí na <b>winderu</b>, <b>stringu</b>, nebo na <b>obojím</b> (hráč si ho pak může měnit i mezi pokusy a judge u každého odpalu zadá, na čem pálil).</li>
+      <li>Ripper zakládá organizátor v kolečku <b>+ Založit akci → Ripper</b>: počet odpalů na hráče, počet arén (každá aréna = judge s BBXST a Battle Passem), maximum hráčů, vítěz podle <b>nejsilnějšího odpalu</b> (shodu rozhodne druhý nejlepší), průměru nebo součtu, beyblade – <b>vlastní</b> (hráč ho vyplní v přihlášce) nebo <b>pořadatele</b> (půjčuje se u arény) a jestli se pálí na <b>winderu</b>, <b>stringu</b>, nebo na <b>obojím</b> (hráč si ho pak může měnit i mezi pokusy a judge u každého odpalu zadá, na čem pálil).</li>
       <li>Po spuštění se hráči náhodně seřadí do jedné fronty. Kdo je na řadě, toho judge zavolá k volné aréně – přijde mu upozornění „Jdi k aréně N“ a v Můj Status vidí, kolikátý ve frontě je.</li>
       <li><b>Judge</b>: v BBXST tahací JUDGE → VYBRAT ZÁPAS → „⚡ Ripper“ (nebo v akci záložka Judge), vybere arénu a připojí Battle Pass. Po odpalu se ukáže síla: <b>CLEAN</b> = platí, <b>RELAUNCH</b> = podezřelé měření, pálí se znovu bez trestu, <b>WARNING</b> = není clean launch; <b>3× warning = pokus propadá (0)</b>. VRÁTIT POSLEDNÍ (pod hráčem) vrátí poslední záznam, NEPŘIŠEL pošle hráče na konec fronty. Po všech pokusech ODESLAT VÝSLEDEK a BBXST nabídne dalšího hráče.</li>
       <li>Clean launch: žádný shroud, bey zůstane v aréně a nerozpadne se při prvním dopadu. Skončí-li po clean launchi v kapse, platí.</li>

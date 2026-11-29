@@ -341,6 +341,10 @@ Komunikuj **česky**, celé UI je česky.
 - **Počítadlo judgování** (24): `player_judged(p_user)` = zápasy, kde hráč zapsal aspoň jednu hru (`games.judge_id`;
   BO3 = 1 zápas), a počet turnajů; bez zrušených turnajů a zápasů jen testovacích „T-…“. Profil: dlaždice přes celou
   šířku pod statistikami (u judge+ vždy, jinak jen když je > 0).
+- **Hlavní stránka** (`renderList` v home.js): místo záložek dlaždice `.home-tiles` (`TILES`: upcoming Aktivní – modrá/cyan, výchozí ·
+  mine Moje – růžová/magenta · past Odehrané – zelená · league Liga – fialová, jen `t.league`), styl spodní lišty, aktivní žlutě
+  (`.ht.on`). Tlačítko Založit akci je v druhé liště dole `.create-bar` (jen kdo smí zakládat; `body.has-createbar`, cleanup při odchodu):
+  zkosený obdélník `.create-btn` „+ Založit akci“ (clip-path) a po stranách blesky `.cb-bolt` (`BOLT` SVG, jemné blikání).
 - **Založ akci** (`js/create-wheel.js`): na hlavní stránce jedno tlačítko → kolečko (SVG) jen s tím, co uživatel smí:
   Casual (Trénink → Casual / Komunitní, Meeting → Osobně / Online), Fashion, Turnaje (Deathmatch, Klasika 3v3,
   3v3 liga → výběr z `my_leagues`). Střed = zpět / zavřít, Esc. Listy vedou do editoru s předvolbou

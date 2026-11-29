@@ -2068,3 +2068,60 @@ html[data-theme=ronin] {
 .tvc-sw b { display: block; font-weight: 600; }
 .tvc-sw small { display: block; color: var(--faint); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .tvc-tg, .tvc-tg::after { transition: none; } }
+
+/* ── hlavní stránka: dlaždice filtru (jako spodní lišta) a druhá lišta „Založit akci“ ── */
+.home-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 112px)); justify-content: space-between; gap: 10px; margin: 16px 0 18px; }
+.ht {
+  --hc: var(--cyan); --hc-rgb: var(--cyan-rgb);
+  aspect-ratio: 1; width: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: rgba(var(--ink-rgb),.96); border: 1px solid rgba(var(--hc-rgb),.35); border-radius: 12px; cursor: pointer;
+  color: var(--faint); font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: .3px;
+  box-shadow: inset 0 -10px 22px -16px rgba(var(--hc-rgb),.8); transition: border-color .15s, box-shadow .15s, color .15s;
+}
+.ht .ico .nicon { width: 28px; height: 28px; }
+.ht .ico .nicon .i1, .ht .ico .nicon .i2 { stroke: var(--hc); }
+.ht .ico { filter: drop-shadow(0 0 5px rgba(var(--hc-rgb),.6)); opacity: .85; }
+.ht-upcoming { --hc: var(--cyan); --hc-rgb: var(--cyan-rgb); }
+.ht-past { --hc: #3ddc84; --hc-rgb: 61,220,132; }
+.ht-mine { --hc: var(--magenta); --hc-rgb: var(--magenta-rgb); }
+.ht-league { --hc: #a66bff; --hc-rgb: 166,107,255; }
+.ht:hover, .ht:focus-visible { border-color: rgba(var(--hc-rgb),.8); color: var(--text); }
+.ht.on {
+  border-color: var(--bolt); color: var(--bolt); text-shadow: 0 0 8px rgba(var(--bolt-rgb),.6);
+  box-shadow: 0 0 14px rgba(var(--bolt-rgb),.45), inset 0 0 18px -6px rgba(var(--bolt-rgb),.55);
+}
+.ht.on .ico { opacity: 1; filter: drop-shadow(0 0 7px rgba(var(--hc-rgb),.9)); }
+.ht.on .lb::after { content: ''; display: block; width: 26px; height: 3px; margin: 3px auto 0; background: var(--bolt); box-shadow: var(--glow-y); }
+
+.create-bar {
+  position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); z-index: 29; height: var(--nav-h);
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  background: rgba(var(--ink-rgb),.97); backdrop-filter: blur(10px); border-top: 1px solid rgba(var(--magenta-rgb),.3);
+}
+.create-bar .create-btn {
+  --cut: 12px; border: 0; padding: 0; cursor: pointer; background: none;
+  filter: drop-shadow(0 0 8px rgba(var(--bolt-rgb),.55));
+}
+.create-bar .create-btn span {
+  display: block; padding: 12px 30px; background: var(--bolt); color: var(--bolt-ink);
+  font-family: var(--display); font-weight: 700; font-size: 16px; letter-spacing: .6px; white-space: nowrap;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+}
+.create-bar .create-btn:active span { transform: translateY(1px); filter: brightness(.92); }
+.create-bar .create-btn:focus-visible { outline: none; filter: drop-shadow(0 0 0 2px var(--text)) drop-shadow(0 0 10px rgba(var(--bolt-rgb),.9)); }
+.cb-bolt svg { display: block; stroke: var(--bolt); stroke-width: 1.6; fill: rgba(var(--bolt-rgb),.18); filter: drop-shadow(0 0 6px rgba(var(--bolt-rgb),.8)); }
+.cb-bolt.r svg { transform: scaleX(-1); }
+@media (prefers-reduced-motion: no-preference) {
+  .cb-bolt svg { animation: cb-flicker 4.2s infinite; }
+  .cb-bolt.r svg { animation-delay: 1.9s; }
+}
+@keyframes cb-flicker { 0%, 90%, 100% { opacity: 1 } 92% { opacity: .35 } 94% { opacity: 1 } 96% { opacity: .5 } }
+body.has-createbar main { padding-bottom: calc(var(--nav-h) * 2 + 32px); }
+body.has-createbar .toasts { bottom: calc(var(--nav-h) * 2 + 14px); }
+@media (min-width: 980px) {
+  .create-bar { left: 96px; bottom: 0; }
+  body.has-createbar main { padding-bottom: calc(var(--nav-h) + 40px); }
+  body.has-createbar .toasts { bottom: calc(var(--nav-h) + 14px); }
+}
+@media (max-width: 360px) { .home-tiles { gap: 6px; } .ht { font-size: 11px; } .ht .ico .nicon { width: 24px; height: 24px; } }

@@ -84,7 +84,7 @@ def run(only=None):
         page.click('text=Listopadový Cup'); page.wait_for_selector('.pass'); shot(page, '07_pass_running')
         page.click('.tabs >> text=Swiss'); page.wait_for_selector('.standings'); shot(page, '08_swiss')
         page.goto(BASE + '#/'); page.wait_for_selector('.t-card')
-        page.click('.tabs >> text=Odehrané'); page.click('text=Pardubice Cup'); page.wait_for_selector('.tabs')
+        page.click('.ht-past'); page.click('text=Pardubice Cup'); page.wait_for_selector('.tabs')
         page.click('.tabs >> text=Top cut'); page.wait_for_selector('.b-match'); shot(page, '09_bracket')
         assert page.locator('.tabs >> text=Hráči').count() == 0, 'po startu bez záložky Hráči'
         page.goto(BASE + '#/me'); page.wait_for_selector('.stats'); shot(page, '11_profile')
