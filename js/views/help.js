@@ -2,6 +2,7 @@
 //  Nápověda „Jak na to“ (#/help, #/help?k=judge)
 // ════════════════════════════════════════════════════════════════
 import { html, mount, on } from '../ui.js'
+import { STATS } from '../stats.js'
 
 const S = [
   ['start', 'První kroky', html`
@@ -55,16 +56,30 @@ const S = [
       <li><b>Deathmatch:</b> každý s každým jednou.</li>
       <li><b>Volný los</b> dostane nejhůř umístěný hráč, který ho ještě neměl – počítá se jako výhra 7:0.</li>
       <li><b>Top cut</b> je double elimination: po první prohře hraješ dál v pavouku poražených.</li>
-      <li>Záložka <b>Hráči</b> dole otevře kolečko: <b>Standings</b> (všichni hráči podle ratingu), Komunity, Ligy, <b>Stats ladder</b> a – když jsi v komunitě – <b>Trénink</b> (standings jen z komunitních tréninků).</li>
+      <li>Záložka <b>Hráči</b> dole otevře kolečko: <b>Standings</b> (všichni hráči podle ratingu), Komunity, Ligy, <b>Stats ladder</b> (viz sekce Stats) a – když jsi v komunitě – <b>Trénink</b> (standings jen z komunitních tréninků).</li>
     </ul>
-    <h3>Stats</h3>
-    <p>Z každého turnaje si odneseš stats. Na <b>Stats ladderu</b> vidíš, kdo kterému statu vládne – top 3 nebo top 10, podle sezóny (od 1. ledna) nebo celkem, podle kraje a ligy. V komunitě je i <b>komunitní ladder</b> z tréninků. V profilu uvidíš svoje stats a medaile za 1.–3. místo. Po skončení turnaje najdeš v záložce <b>Vyhodnocení</b> i <b>Stats turnaje</b> – kdo v které kategorii vyhrál právě ten turnaj.</p>
+    </ul>`],
+  ['stats', 'Stats', html`
+    <p>Stats jsou ocenění za to, jak hraješ – kolik Xtreme finishů rozdáš, kolik her otočíš, kolik zápasů odjudguješ… Kdo má v daném statu nejvíc, vede jeho <b>Stats ladder</b>.</p>
     <ul>
-      <li><b>Breakdancer / Game over / Glueless / Xtreme hunter</b> – Spin / Over / Burst / Xtreme finish dané soupeřům.</li>
-      <li><b>Tableflip</b> – vyhraná hra, ve které jsi prohrával o 5 a víc bodů. <b>No time to lose</b> – výhra 7:0.</li>
-      <li><b>Blitzkrieg</b> a <b>T.Y.T.</b> – nejrychlejší a nejdelší hry (měří BBXST).</li>
-      <li><b>Série</b> – nejdelší řada vyhraných zápasů. <b>King of draws</b> – nejvíc remíz. <b>Iron law</b> – nejvíc odjudgovaných zápasů.</li>
-      <li><b>Rickety</b> – kolikrát se tvůj bey rozpadl. <b>No rod???</b> – turnaje bez Wizard Rod v decku.</li>
+      <li><b>Kde je najdeš:</b> Hráči → <b>Stats ladder</b>. Přepneš <i>Top 3 / Top 10</i>, sezónu (kalendářní rok) nebo <i>Celkem</i>, kraj a ligu; když jsi v komunitě, i <b>Komunita</b> (stats jen z jejích tréninků). V profilu máš dlaždice se svými stats – na bedně jsou zlatá, stříbrná a bronzová s medailí.</li>
+      <li><b>Stats turnaje:</b> po skončení turnaje je v záložce <b>Vyhodnocení</b> nahoře, kdo v které kategorii vyhrál právě ten turnaj (počítají se tam i hráči bez účtu).</li>
+      <li><b>Co se počítá:</b> jen skončené turnaje (a u Ripper statů skončené Rippery), jen hráči s účtem. Testovací hráči ani boti se nepočítají. Kdo se skryl ze Standings (Soukromí), na ladderu ostatním nebude.</li>
+    </ul>
+    <h3>Turnajové stats</h3>
+    <div class="help-stats">${STATS.filter(x => x.kind === 'count' && !x.unit && !x.secret).map(x => html`
+      <div><span class="hs-ico">${x.icon}</span><span><b>${x.name}</b> – ${x.desc}.${x.community ? html` <i class="muted">I v komunitním ladderu.</i>` : ''}</span></div>`)}</div>
+    <h3>Rekordní hry</h3>
+    <div class="help-stats">${STATS.filter(x => x.kind === 'record').map(x => html`
+      <div><span class="hs-ico">${x.icon}</span><span><b>${x.name}</b> – ${x.desc}.</span></div>`)}</div>
+    <p class="muted small">Délku hry měří BBXST – od začátku hry do odeslání výsledku. Počítají se jen hry aspoň se 3 souboji a délkou 15 s – 3 h. Blitzkrieg drží vítěz hry, T.Y.T. oba hráči.</p>
+    <h3>Ripper</h3>
+    <div class="help-stats">${STATS.filter(x => x.unit || x.secret).map(x => x.secret
+      ? html`<div><span class="hs-ico">?</span><span><b>???</b> – tajný stat. Jak ho získat, se ukáže, až se to někomu povede.</span></div>`
+      : html`<div><span class="hs-ico">${x.icon}</span><span><b>${x.name}</b> – ${x.desc}.</span></div>`)}</div>
+    <ul>
+      <li><b>Série</b> se počítá bez volných losů. <b>Iron law</b> = zápasy, kde jsi jako judge zapsal aspoň jednu hru (BO3 = 1 zápas). <b>No rod???</b> se počítá podle decku v registraci.</li>
+      <li>Shoda hodnot = stejné místo (třeba dva hráči na 1. místě).</li>
     </ul>`],
   ['league', 'Ligy', html`
     <p>Ligové turnaje se po skončení sčítají do tabulky ligy (Hráči → Ligy). Výchozí bodování:</p>

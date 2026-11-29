@@ -154,6 +154,8 @@ with sync_playwright() as p:
     h1.fill('#help-q', 'vstupne'); h1.wait_for_timeout(400)              # bez háčků najde „vstupné“
     assert h1.locator('.help-sec:not([hidden]) mark').count() >= 1
     h1.screenshot(path=OUT + '208b_help_search.png')
+    h1.fill('#help-q', 'iron arms'); h1.wait_for_timeout(400)            # vlastní sekce Stats, tajný stat bez názvu
+    assert h1.locator('#h-stats:not([hidden]) mark').count() >= 1 and 'Tornado' not in h1.inner_text('#h-stats')
     h1.fill('#help-q', 'xyzqw'); h1.wait_for_timeout(400)
     assert h1.is_visible('.help-none') and h1.locator('.help-sec:not([hidden])').count() == 0
     h1.fill('#help-q', ''); h1.wait_for_timeout(400)

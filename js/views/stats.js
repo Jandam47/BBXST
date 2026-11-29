@@ -86,7 +86,9 @@ export async function render(main, _p, ctx) {
     const list = STATS.filter(s => (st.mode === 'turnaje' || s.community) && (!st.stat || s.key === st.stat))
     const comm = comms.find(c => c.id === st.comm)
     mount(main, html`
-      <h1 style="margin-top:14px">Stats ladder</h1>
+      <div class="row" style="margin-top:14px;align-items:center;justify-content:space-between;gap:10px">
+        <h1 style="margin:0">Stats ladder</h1>
+        <a class="btn sm ghost help-btn" href="#/help?k=stats" aria-label="Nápověda ke stats" title="Jak se stats počítají">?</a></div>
       <p class="muted small" style="margin-top:4px">${st.mode === 'turnaje'
         ? 'Stats ze skončených turnajů, lig a Ripperů. Sezóna běží od 1. ledna.'
         : html`Stats z komunitních tréninků – <b>${comm?.name || ''}</b>.`}</p>

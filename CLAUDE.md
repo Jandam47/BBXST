@@ -289,7 +289,7 @@ Komunikuj **česky**, celé UI je česky.
 - **Záloha** (21): hlavní admin v profilu „Záloha dat“ → `export_backup()` = JSON všech veřejných tabulek kromě
   `bbx_settings`, `push_*`, `client_errors` (bez e-mailů a fotek); čas v `bbx_settings.last_backup`, `backup_status()`.
   Po 14 dnech (`backupDue`) banner na hlavní stránce.
-- **Nápověda** `#/help` (`js/views/help.js`, `?k=<sekce>` otevře sekci; sekce start, reg, play, points, standings, league, judge, live, org, training, fashion, ripper, chat, notify, account; nahoře hledání #help-q – bez diakritiky, všechna slova, skryje sekce bez shody, otevře a zvýrazní <mark>): tlačítko „?“ na hlavní stránce, „Jak na to“ v profilu. Při nové funkci pro uživatele doplň i nápovědu.
+- **Nápověda** `#/help` (`js/views/help.js`, `?k=<sekce>` otevře sekci; sekce start, reg, play, points, standings, stats, league, judge, live, org, training, fashion, ripper, chat, notify, account; sekce stats se skládá ze `STATS` v js/stats.js – tajný stat jen jako „???“, Stats ladder má „?“ → `#/help?k=stats`; nahoře hledání #help-q – bez diakritiky, všechna slova, skryje sekce bez shody, otevře a zvýrazní <mark>): tlačítko „?“ na hlavní stránce, „Jak na to“ v profilu. Při nové funkci pro uživatele doplň i nápovědu.
 - **Nastavení v profilu** (`openSettingsWheel` v profile.js): ozubené kolečko `.prof-gear` vpravo u jména (jen vlastní profil
   s účtem) → kolečko **Profil** (Upravit, Heslo, Sdílet = QR + odkaz `#/p/<id>`, Soukromí, Odhlásit, Smazání účtu → Smazat natrvalo →
   potvrzení nickem) · **Vstupenka** (jen když je hráč aktivně v turnaji registration/swiss/topcut; víc turnajů = podvýběr; QR přes
