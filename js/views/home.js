@@ -103,9 +103,7 @@ export async function renderList(main, _p, ctx) {
     <div id="t-list" class="stack"></div>
     ${!isLoggedIn() ? html`<p class="hint" style="text-align:center;margin-top:24px">Máš účet? <a href="#/login">Přihlas se</a> – výsledky se ti budou ukládat do profilu.</p>` : ''}
     ${tree ? html`<nav class="create-bar" aria-label="Založit akci">
-      <span class="cb-bolt" aria-hidden="true">${raw(BOLT)}</span>
       <button type="button" class="create-btn" data-act="create" aria-haspopup="dialog"><span>+ Založit akci</span></button>
-      <span class="cb-bolt r" aria-hidden="true">${raw(BOLT)}</span>
     </nav>` : ''}`)
   // druhá lišta dole (jako u turnaje) jen pro ty, kdo smí zakládat
   if (tree) document.body.classList.add('has-createbar')
@@ -131,8 +129,7 @@ export async function renderList(main, _p, ctx) {
 
 // dlaždice filtru na hlavní stránce: [filtr, popisek, ikona] – barvy v CSS (.ht-*)
 const TILES = [['upcoming', 'Aktivní', 'live'], ['mine', 'Moje', 'ticket'], ['past', 'Odehrané', 'flag'], ['league', 'Liga', 'trophy']]
-// blesk vedle tlačítka „Založit akci“
-const BOLT = `<svg viewBox="0 0 24 40" width="22" height="36" fill="none" stroke-linejoin="round"><path d="M15 1 3 22h8l-3 17L21 15h-8l2-14z"/></svg>`
+
 
 // ────────────────────────────────────────────────────────────────
 export async function renderEditor(main, [kindArg, id]) {
