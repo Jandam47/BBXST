@@ -236,6 +236,11 @@ Komunikuj **česky**, celé UI je česky.
   `chat_room_state(room, 'active'|'closed'|'hidden'|'delete')` smí organizátor akce a admin (`bbx_chat_manage`),
   tlačítka v místnosti. Po ukončení turnaje (finishModal v manage.js) se BBXU zeptá Nechat aktivní / Uzavřít
   (`askTournamentChat`). Místnost vzniká jen při založení turnaje – úprava turnaje smazanou nevrátí.
+- **Lidé online** (`js/online.js`, `watchOnline` v app.js při startu i změně přihlášení): Supabase Realtime **Presence** v kanálu
+  `bbxu-online`, bez DB. Klíč = `auth.uid()` (i host), bez session `localStorage bbxu_dev` → víc karet jednoho člověka = 1. Skrytá
+  aplikace se po 30 s `untrack`, po návratu `track`. Záhlaví `#online-slot` před `#me-slot`: `.online-chip` (zelená tečka + počet,
+  klepnutí = toast). Test `tests/online_ui.py` podvrhne kanál (BroadcastChannel), lokálně realtime není. Nick v `.me-chip .nm` se na úzkém
+  displeji zkrátí „…“, logo se zmenší.
 - **Odznak nepřečtených** (`js/unread.js`): na záložce Komunikace (viz výše), živě přes realtime u chatu + polling 90 s,
   i `navigator.setAppBadge`. „Přečteno“ (30): localStorage po uživateli (`seenKey` = `bbxu_chat_seen:<uid>`, `bbxu_fb_seen:<uid>`)
   + server `user_seen` (`seen_set` jen dopředu, `syncSeen` s odkladem 0,7 s; čte se z `chat_room_list.seen` a
@@ -469,7 +474,7 @@ Potřebují lokální PostgreSQL 16, Node a pro UI Python Playwright + Chrome a 
 - `node tests/ripper.test.mjs` – Ripper v DB: přihlášky, fronta, odpaly / warningy, převzetí arény, vyhlášení (best / sum), Ripper stats (47).
 - `node tests/community.test.mjs` – komunity a komunitní trénink v DB (schválení, členové, trénink, výzvy, souboje, meta, standings 31).
 - `tests/ui-up.sh && python3 tests/ui_smoke.py && python3 tests/bbxst_judge.py && python3 tests/test_tools.py` – proklik v Chrome
-  (`tests/judge_handover.py`, `tests/formats_stats.py`, `tests/arenas_status.py`, `tests/fashion_ui.py`, `tests/community_ui.py`, `tests/bbxst_training.py`, `tests/training_bot_ui.py`, `tests/chat_ui.py`, `tests/komunikace_ui.py`, `tests/players_wheel_ui.py`, `tests/extras_ui.py`, `tests/checkin_ui.py`, `tests/leagues_ui.py`, `tests/install_ui.py`, `tests/create_wheel_ui.py`, `tests/tv_modes_ui.py`, `tests/points_hist_ui.py`, `tests/ratchet_wheel_ui.py`, `tests/live_ui.py` a `tests/cashier_ui.py`, `tests/profile_gear_ui.py`, `tests/favorites_ui.py`, `tests/stats_ui.py`, `tests/challenge_ui.py`, `tests/live_video_ui.py`, `tests/tv_custom_ui.py`, `tests/ripper_ui.py` (Ripper + BBXST s mock Battle Passem), `tests/regclose_ui.py` každý zvlášť po čerstvém `ui-up.sh`: převzetí judge;
+  (`tests/judge_handover.py`, `tests/formats_stats.py`, `tests/arenas_status.py`, `tests/fashion_ui.py`, `tests/community_ui.py`, `tests/bbxst_training.py`, `tests/training_bot_ui.py`, `tests/chat_ui.py`, `tests/komunikace_ui.py`, `tests/players_wheel_ui.py`, `tests/extras_ui.py`, `tests/checkin_ui.py`, `tests/leagues_ui.py`, `tests/install_ui.py`, `tests/create_wheel_ui.py`, `tests/tv_modes_ui.py`, `tests/points_hist_ui.py`, `tests/ratchet_wheel_ui.py`, `tests/live_ui.py` a `tests/cashier_ui.py`, `tests/profile_gear_ui.py`, `tests/favorites_ui.py`, `tests/stats_ui.py`, `tests/challenge_ui.py`, `tests/live_video_ui.py`, `tests/tv_custom_ui.py`, `tests/ripper_ui.py` (Ripper + BBXST s mock Battle Passem), `tests/regclose_ui.py`, `tests/online_ui.py` každý zvlášť po čerstvém `ui-up.sh`: převzetí judge;
   deathmatch přes testovací nástroje až po finále, vyhodnocení, meta, profil)
   (poslední: zkušební turnaj 16 hráčů přes testovací nástroje až po ukončení).
 Když měníš SQL, přidej nový soubor i do `tests/reset_db.sh`. Po změně logiky nebo DB pusť testy.

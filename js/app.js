@@ -13,6 +13,7 @@ import * as Komunikace from './views/komunikace.js'
 import * as Polls from './views/polls.js'
 import * as Feedback from './views/feedback.js'
 import { watchUnread } from './unread.js'
+import { watchOnline } from './online.js'
 import { syncPush } from './push.js'
 import { installErrorLog, logError } from './errlog.js'
 import * as Meta from './views/meta.js'
@@ -97,7 +98,7 @@ function renderChrome() {
   const p = state.profile
   const me = $('#me-slot')
   if (isLoggedIn() && p?.nick) {
-    mount(me, html`<a class="me-chip" href="#/me"><span class="av">${p.avatar}</span>${p.nick}</a>`)
+    mount(me, html`<a class="me-chip" href="#/me"><span class="av">${p.avatar}</span><span class="nm">${p.nick}</span></a>`)
   } else if (isLoggedIn()) {
     mount(me, html`<a class="btn sm" href="#/me">Dokonči profil</a>`)
   } else {
@@ -235,10 +236,12 @@ async function boot() {
   watchFashion()
   watchTraining()
   watchUnread()
+  watchOnline()
   syncPush()
   startChallengeWatch()
   onState((evt) => {
     renderChrome()
+    watchOnline()
     watchMyMatches()
     watchFashion()
     watchTraining()

@@ -2120,3 +2120,27 @@ body.has-createbar .toasts { bottom: calc(var(--nav-h) * 2 + 14px); }
   body.has-createbar .toasts { bottom: calc(var(--nav-h) + 14px); }
 }
 @media (max-width: 360px) { .home-tiles { gap: 6px; } .ht { font-size: 11px; } .ht .ico .nicon { width: 24px; height: 24px; } }
+
+/* počet lidí online v záhlaví (js/online.js) */
+#online-slot:empty { display: none; }
+.online-chip {
+  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px;
+  border: 1px solid rgba(61,220,132,.45); border-radius: 999px; background: rgba(61,220,132,.07);
+  color: var(--text); font-family: var(--display); font-weight: 700; font-size: 14px; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.online-chip::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc84;
+}
+@media (prefers-reduced-motion: no-preference) { .online-chip::before { animation: online-pulse 2.4s ease-in-out infinite; } }
+@keyframes online-pulse { 50% { opacity: .35; box-shadow: 0 0 2px #3ddc84; } }
+.online-chip:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+@media (max-width: 400px) { .online-chip { padding: 0 9px; gap: 5px; height: 32px; } }
+/* záhlaví na úzkém telefonu: logo se zmenší, dlouhý nick se zkrátí „…“ */
+.topbar .brand { min-width: 60px; flex: 0 4 auto; }
+.topbar .brand-logo { max-width: 100%; height: auto; max-height: 34px; }
+#me-slot, #online-slot { flex: none; }
+.me-chip .av { flex: none; }
+.me-chip .nm { flex: none; max-width: calc(52vw - 54px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 400px) { .topbar { gap: 8px; } }
+@media (min-width: 980px) { .topbar .brand-logo { max-height: 40px; } .me-chip .nm { max-width: 220px; } }
