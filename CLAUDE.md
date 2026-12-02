@@ -272,7 +272,7 @@ Komunikuj **česky**, celé UI je česky.
   pro organizátory+ (`bbx_my_level() >= 2`). Napojeno **triggery na tabulky** (chytí přímý zápis i RPC): chat 2 / 5 s pro všechny
   (`bbx_rate_chat`; starý limit 1 zpráva / s v `bbx_chat_fill` zůstal), přihláška 1 / 30 s + 10 denně kromě organizátora akce
   (`bbx_rate_reg`, úprava vlastní 10 / min), profil 10 / min, žádost o členství / odchod z komunity 5 / 10 min, a statement trigger
-  `bbx_rate_stmt(akce, n, s)` na fav_* 60 / min, výzvy (`training_matches` insert) 3 / min, `training_battles` 120 / min, ankety 20 / min,
+  `bbx_rate_stmt(akce, n, s)` na fav_* 60 / min, výzvy (`training_matches` insert) 10 / min, `training_battles` 120 / min, ankety 20 / min,
   fashion 30 / min, sledování 30 / min, push odběry 20 / h, „přečteno“ 60 / min, nahlášení 10 / h (u upsert tabulek jen insert –
   upsert spouští i update trigger). Denní počet od půlnoci v Praze (`bbx_today_start`) nebo od resetu hlavním adminem (`rate_resets`,
   `rate_reset(hráč, 'reg')`); `rate_overview()` = kdo dnes narazil + nejvíc zápisů za 24 h → ⚙ → Správa → Limity zápisů (`adminLimits`

@@ -9,7 +9,7 @@
 --    reg_edit    úprava vlastní přihlášky (deck) 10 / min
 --    profile     úprava profilu 10 / min
 --    fav         oblíbené buildy / decky / díly 60 / min
---    challenge   výzvy na tréninku 3 / min
+--    challenge   výzvy na tréninku 10 / min
 --    training    zápis soubojů, setup, odpaly… 120 / min
 --    vote        hlasování v anketách 20 / min
 --    community   žádost o členství / odchod 5 / 10 min
@@ -154,7 +154,7 @@ begin
       ('fav_builds',         'insert or update or delete', 'fav',       60,   60),
       ('fav_decks',          'insert or update or delete', 'fav',       60,   60),
       ('fav_parts',          'insert or update or delete', 'fav',       60,   60),
-      ('training_matches',   'insert',                     'challenge',  3,   60),
+      ('training_matches',   'insert',                     'challenge',  10,  60),
       ('training_battles',   'insert or update or delete', 'training', 120,   60),
       ('poll_votes',         'insert or update or delete', 'vote',      20,   60),
       ('fashion_scores',     'insert or delete',           'fashion',   30,   60),
