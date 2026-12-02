@@ -301,7 +301,29 @@ step('bot: založí leader/zástupce, přijme výzvu hned, zrcadlová sestava, o
   await as(pl[0], 'select training_respond($1, false)', [e])
   await as(outsider, 'select training_end($1)', [d])
 }
-step('auto exit: nový souboj ukončí předchozí (left_by, push „opustil zápas“), zruší moje odeslané výzvy; bot hraje s víc hráči')
+// ── odpaly z Battle Passu (51): každý hráč svůj, k souboji podle pořadí ──
+{ const la = (await db.query(`select m.id from training_matches m where m.p1_reg = $1 and m.p2_reg = $2 and m.status = 'done' limit 1`, [r2, r0])).rows[0].id
+  assert.equal(await one(pl[0], 'training_launch', [la, 1, 12000]), true)        // pl0 = p2 dvojice
+  assert.equal(await one(pl[2], 'training_launch', [la, 1, 9000]), true)         // pl2 = p1
+  assert.equal(await one(pl[2], 'training_launch', [la, 99, 9000]), false, 'neexistující souboj')
+  await fails(outsider, 'select training_launch($1,$2,$3)', [la, 1, 10000], /jen hráč|tvoje/)
+  await fails(pl[0], 'select training_launch($1,$2,$3)', [la, 1, 50], /Neplatná/)
+  const row = (await db.query('select p1_rpm, p2_rpm from training_battles where match_id = $1 and seq = 1', [la])).rows[0]
+  assert.deepEqual([row.p1_rpm, row.p2_rpm], [9000, 12000])
+  const sb = (await one(pl[0], 'training_state', [la])).battles[0]
+  assert.deepEqual([sb.r1, sb.r2], [9000, 12000])
+  const hm = await one(pl[0], 'training_history', [tid, 'me'])
+  assert.equal(hm.totals.launch.max.rpm, 12000); assert.equal(hm.totals.launch.n, 1); assert.ok(hm.totals.launch.max.bey)
+  const mb = hm.matches.find(m => m.match_id === la).battles[0]
+  assert.deepEqual([mb.rpm, mb.opp_rpm], [12000, 9000], 'moje / soupeřův odpal')
+  const ha = await one(pl[1], 'training_history', [tid, 'all'])
+  assert.equal(ha.totals.launch.max.rpm, 12000); assert.equal(ha.totals.launch.min.rpm, 9000); assert.equal(ha.totals.launch.avg, 10500)
+  assert.ok(ha.totals.launch.max.nick && ha.totals.launch.min.nick)
+  const ab = ha.matches.find(m => m.match_id === la).battles[0]
+  assert.deepEqual([ab.rpm, ab.opp_rpm], [9000, 12000], 'celý trénink: p1 / p2')
+  assert.equal((await one(pl[1], 'training_history', [tid, 'me'])).totals.launch, null, 'bez odpalů = null')
+}
+step('auto exit: nový souboj ukončí předchozí (left_by, push „opustil zápas“), zruší moje odeslané výzvy; bot hraje s víc hráči; odpaly z Battle Passu (51)')
 
 // ── konec ─────────────────────────────────────────────────────────
 await as(pl[0], 'select training_end($1)', [mid])

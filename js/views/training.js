@@ -230,6 +230,7 @@ export async function render(main, [id, tabArg]) {
   }
 
   // ── HISTORIE ────────────────────────────────────────────────────
+  const fmtRpm = (n) => Number(n).toLocaleString('cs-CZ')
   async function tabHistory(box) {
     const scope = d.myReg ? histScope : 'all'
     mount(box, html`
@@ -249,8 +250,23 @@ export async function render(main, [id, tabArg]) {
           <div class="tr-b ${scope === 'all' ? (x.result > 0 ? 'a' : x.result < 0 ? 'b' : 'd') : (x.result > 0 ? 'w' : x.result < 0 ? 'l' : 'd')}">
             <span class="tr-res">${x.result === 0 ? '=' : scope === 'all' ? `+${x.pts}` : x.result > 0 ? `+${x.pts}` : `−${x.pts}`}</span>
             <span class="grow ellipsis">${x.bey || '?'} <span class="faint">vs</span> ${x.opp_bey || '?'}</span>
+            ${rpmCell(x)}
             ${x.finish ? html`<span class="fin-chip ${x.finish}">${x.finish}</span>` : ''}
           </div>`)}</div>`
+    // síla odpalu u souboje (Battle Pass, RECORD MODE v BBXST): moje = výrazně, soupeřova slabě; celý trénink = vlevo · vpravo
+    const rpmCell = (x) => !x.rpm && !x.opp_rpm ? '' : scope === 'all'
+      ? html`<span class="tr-rpm num" title="Síla odpalu (rpm)">⚡<span class="p1c">${x.rpm ? fmtRpm(x.rpm) : '–'}</span> · <span class="p2c">${x.opp_rpm ? fmtRpm(x.opp_rpm) : '–'}</span></span>`
+      : html`<span class="tr-rpm num" title="Síla odpalu (rpm): můj / soupeřův">⚡${x.rpm ? fmtRpm(x.rpm) : '–'}${x.opp_rpm ? html` <span class="faint">/ ${fmtRpm(x.opp_rpm)}</span>` : ''}</span>`
+    const L = T.launch
+    const launchBox = L ? html`<h3 class="tr-lh">⚡ Síla odpalu <span class="small faint">${plural(L.n, 'odpal', 'odpaly', 'odpalů')} z Battle Passu</span></h3>
+      <div class="stats tr-launch">
+        <div class="stat"><div class="v">${fmtRpm(L.max.rpm)}</div><div class="k">nejsilnější</div>
+          ${scope === 'all' ? html`<div class="small tr-lwho">${L.max.nick}</div>` : ''}<div class="small faint tr-lbey">${L.max.bey || '?'}</div></div>
+        <div class="stat"><div class="v">${fmtRpm(L.min.rpm)}</div><div class="k">nejslabší</div>
+          ${scope === 'all' ? html`<div class="small tr-lwho">${L.min.nick}</div>` : ''}<div class="small faint tr-lbey">${L.min.bey || '?'}</div></div>
+        <div class="stat"><div class="v">${fmtRpm(L.avg)}</div><div class="k">průměr</div><div class="small faint">rpm</div></div>
+      </div>`
+      : html`<p class="small faint tr-lh">⚡ Sílu odpalů zapíše Battle Pass v BBXST – v menu Battle Passu zapni <b>RECORD MODE</b>.</p>`
     if (scope === 'all') return mount(out, html`
       <div class="stats">
         <div class="stat"><div class="v">${T.battles}</div><div class="k">soubojů</div></div>
@@ -259,6 +275,7 @@ export async function render(main, [id, tabArg]) {
         <div class="stat"><div class="v">${T.draws}</div><div class="k">remíz</div></div>
       </div>
       <div class="fin-line" style="margin-top:10px">${finishLine(T.given)}</div>
+      ${launchBox}
       <h2>Všechny dvojice</h2>
       <div class="stack">${h.matches.map(m => html`<details class="card tr-hist">
         <summary><div class="row between" style="gap:8px"><b class="ellipsis"><span class="p1c">${m.p1}</span> <span class="faint">vs</span> <span class="p2c">${m.p2}</span></b>
@@ -274,6 +291,7 @@ export async function render(main, [id, tabArg]) {
         <div class="stat"><div class="v bad-t">−${T.points_lost}</div><div class="k">ztraceno</div></div>
       </div>
       ${finishTiles(T.given, T.taken)}
+      ${launchBox}
       <h2>Souboje podle soupeřů</h2>
       <div class="stack">${h.matches.map(m => html`<details class="card tr-hist">
         <summary><div class="row between" style="gap:8px"><b>proti ${m.opponent}</b>

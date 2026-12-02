@@ -667,7 +667,21 @@ body.bp-on .bpShot { display: flex; }
 .bpShot small { font-size: 10px; letter-spacing: 2px; opacity: .8; }
 .bpShot.idle b { font-size: 13px; color: #c77dff; letter-spacing: 2px; }
 .bpShot.flash { animation: bpFlash .9s ease-out; }
+.bpRec { align-self: center; font-style: normal; font-size: 10px; letter-spacing: 1.5px; color: #ff3b5c; text-shadow: 0 0 10px rgba(255,59,92,.7);
+  animation: bpRecBlink 1.4s steps(2, start) infinite; }
+.bpRec.ok { color: #39ff88; text-shadow: 0 0 10px rgba(57,255,136,.7); animation: none; }
+@keyframes bpRecBlink { to { opacity: .35; } }
+.bpRecBtn { display: block; width: 100%; margin: 4px 0 12px; padding: 10px 12px; text-align: left; cursor: pointer; border-radius: 10px;
+  background: #0c0612; border: 1px solid rgba(199,125,255,.35); color: #d9a8ff; font-family: 'Rajdhani', sans-serif; }
+.bpRecBtn b { display: block; font-family: 'Orbitron', monospace; font-size: 13px; letter-spacing: 1.5px; }
+.bpRecBtn small { display: block; margin-top: 4px; font-size: 14px; color: rgba(230,215,255,.7); line-height: 1.3; }
+.bpRecBtn.on { border-color: #ff3b5c; box-shadow: 0 0 16px rgba(255,59,92,.3); }
+.bpRecBtn.on b { color: #ff5c78; }
 @keyframes bpFlash { 0% { transform: translateX(-50%) scale(1.5); filter: brightness(2); } 100% { transform: translateX(-50%) scale(1); filter: none; } }
+/* je vidět ⇄ (trénink, judge při 0:0) → síla vpravo vedle něj, ať se nepřekrývají */
+body.judge.has-match.can-swap .bpShot, body.training.has-tmatch.can-swap .bpShot { left: calc(50% + 44px); transform: none; }
+body.judge.has-match.can-swap .bpShot.flash, body.training.has-tmatch.can-swap .bpShot.flash { animation-name: bpFlashR; }
+@keyframes bpFlashR { 0% { transform: scale(1.3); filter: brightness(2); } 100% { transform: none; filter: none; } }
 .qr-btn.bp { background: linear-gradient(135deg, #1c0a30, #2a0f45); color: #d9a8ff; border: 1px solid rgba(199,125,255,0.45); box-shadow: 0 0 14px rgba(199,125,255,0.2); }
 #bpStats > h3 { text-align: center; }
 /* ═════════════ RIPPER – judge u arény (soutěž v síle odpalu) ═════════════ */
@@ -2628,7 +2642,8 @@ function trSavedLeft(id) {
   try { const [mid, slot] = String(localStorage.getItem(TR_LEFT) || "").split(":"); return mid === id ? Number(slot) || 0 : 0 } catch (e) { return 0 }
 }
 let trainingMode = false
-const tr = { info: null, match: null, leftSlot: 1, pending: [], ch: null, poll: null, waitPoll: null, lastWin: "", parts: null, edit: null }
+const tr = { info: null, match: null, leftSlot: 1, pending: [], ch: null, poll: null, waitPoll: null, lastWin: "", parts: null, edit: null,
+             launch: null, launchQ: [] }
 const trActive = () => trainingMode && tr.match?.status === "active"
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => (Math.random() * 16 | 0).toString(16))
 const dbSlot = (side) => side === 0 ? 0 : (side === 1 ? tr.leftSlot : 3 - tr.leftSlot)
@@ -2786,6 +2801,7 @@ async function trRefresh() {
       try { localStorage.removeItem(TR_KEY) } catch (e) {}
       return showOverlay(st.judge ? `JUDGE PŘEVZAL ${st.judge.nick}` : "UŽ NEJSI JUDGE", "xtreme")
     }
+    trAttachLaunch()
     if (st.last_seq !== before) trRender(true)
     else trRender()
   } catch (e) {
@@ -2856,6 +2872,8 @@ async function trCommit(battle) {
   const before = trCompute()
   const p = { client_id: uuid(), slot, pts: battle.slot === 0 ? 0 : battle.pts, finish: battle.finish || null,
               i1: idx(1), i2: idx(2), p1_bey: nameOf(1), p2_bey: nameOf(2) }
+  const L = trTakeLaunch()
+  if (L) p.rpm = L.rpm
   tr.pending.push(p)
   trRender()
   const after = trCompute()
@@ -2871,8 +2889,43 @@ async function trCommit(battle) {
   await trFlush()
 }
 
+// ── RECORD MODE (51): síla odpalu z Battle Passu k souboji na tréninku ──
+// odpal čeká na nejbližší souboj (base = poslední souboj v době odpalu); souboj může zapsat kterýkoli telefon
+const BP_REC = "bbxst_bp_record"
+const bpRecOn = () => { try { return localStorage.getItem(BP_REC) === "1" } catch { return false } }
+const trRecording = () => bpRecOn() && trActive() && !!tr.match?.me
+async function trOnLaunch(rpm) {
+  if (!trRecording()) return
+  const id = tr.match.id
+  if (tr.launch && tr.launch.match === id) await trRefresh().catch(() => {})   // předchozí odpal nejdřív k jeho souboji
+  if (tr.match?.id !== id) return
+  tr.launch = { rpm, match: id, base: tr.match.last_seq + tr.pending.length, t: Date.now() }
+}
+function trTakeLaunch() {
+  const L = tr.launch
+  if (!L || L.match !== tr.match?.id || Date.now() - L.t > 10 * 60e3) { tr.launch = null; return null }
+  tr.launch = null
+  return L
+}
+function trAttachLaunch() {
+  const L = tr.launch
+  if (!L || L.match !== tr.match?.id || tr.pending.length || tr.match.last_seq <= L.base) return
+  if (Date.now() - L.t > 10 * 60e3) { tr.launch = null; return }
+  tr.launch = null
+  trSendLaunch(L.match, L.base + 1, L.rpm)
+}
+async function trSendLaunch(match, seq, rpm) {
+  try { await rpc("training_launch", { p_match: match, p_seq: seq, p_rpm: rpm }); if (bp.on) bpLabel(rpm, true) }
+  catch (e) { if (isNetErr(e)) tr.launchQ.push({ match, seq, rpm }) }       // bez sítě – pošle se později
+}
+function trFlushLaunches() {
+  const q = tr.launchQ.splice(0)
+  q.forEach(x => trSendLaunch(x.match, x.seq, x.rpm))
+}
+
 let trFlushing = false
 async function trFlush() {
+  trFlushLaunches()
   if (trFlushing || !tr.match || !tr.pending.length) return
   trFlushing = true
   try {
@@ -2882,6 +2935,7 @@ async function trFlush() {
         const st = await rpc("training_battle", { p_match: tr.match.id, p_client_id: p.client_id, p_slot: p.slot, p_pts: p.pts,
                                                   p_finish: p.finish, p_i1: p.i1, p_i2: p.i2 })
         tr.pending.shift(); tr.match = st
+        if (p.rpm) trSendLaunch(st.id, st.last_seq, p.rpm)
       } catch (e) {
         if (isNetErr(e)) break            // pošle se při dalším pokusu
         tr.pending.shift(); jAlert(esc(e.message))
@@ -3700,10 +3754,12 @@ function bpSaveShot(rpm) {
 }
 const bpBatt = () => bp.battery == null ? "" : `${Math.min(100, Math.round(bp.battery / 2.43))} %`
 const bpFmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ")
-function bpLabel(rpm) {
+function bpLabel(rpm, saved) {
   const el = document.getElementById("bpShot")
-  if (rpm == null) { el.className = "bpShot idle"; el.innerHTML = `<b>BATTLE PASS${bp.battery != null ? " · " + bpBatt() : ""}</b>`; return }
-  el.className = "bpShot"; el.innerHTML = `<b>${bpFmt(rpm)}</b><small>RPM</small>`
+  const rec = trRecording() ? `<i class="bpRec${saved ? " ok" : ""}">${saved ? "✓ ZAPSÁNO" : "● REC"}</i>` : ""
+  if (rpm == null) { el.className = "bpShot idle"; el.innerHTML = `<b>BATTLE PASS${bp.battery != null ? " · " + bpBatt() : ""}</b>${rec}`; return }
+  el.className = "bpShot"; el.innerHTML = `<b>${bpFmt(rpm)}</b><small>RPM</small>${rec}`
+  if (saved) return
   void el.offsetWidth; el.classList.add("flash")
 }
 function bpState(on) {
@@ -3733,6 +3789,7 @@ function bpOnData(dv) {
       const rpm = bp.mem[bp.mem.length - 1]
       bpSaveShot(rpm); bpLabel(rpm)
       if (rp.active) rpOnLaunch(rpm)
+      trOnLaunch(rpm)
       if (vibrateEnabled) navigator.vibrate?.(60)
       if (!document.getElementById("jOverlay").classList.contains("hidden") && document.getElementById("bpStats")) bpStats()
     }
@@ -3780,8 +3837,17 @@ function bpMenu() {
     document.getElementById("bpGo").onclick = () => { jHide(); bpConnect() }
     return
   }
+  const rec = bpRecOn()
   jShow(`<h3>BATTLE PASS</h3><p>Připojeno${bp.battery != null ? " · baterie ≈ " + bpBatt() : ""}${bp.total != null ? " · odpalů celkem " + bp.total : ""}</p>
+    <button class="bpRecBtn ${rec ? "on" : ""}" id="bpRec" aria-pressed="${rec}"><b>● RECORD MODE · ${rec ? "ZAPNUTO" : "VYPNUTO"}</b>
+      <small>Na tréninku se síla každého tvého odpalu zapíše k souboji – k tvému beyi a bodům, do historie v BBXU.
+      Když ho má zapnutý i soupeř, zapíše se každému jeho odpal.</small></button>
     <div class="jRow"><button class="qr-btn cancel" id="bpOff">ODPOJIT</button><button class="qr-btn confirm" onclick="jHide()">ZPĚT</button><button class="qr-btn bp" id="bpSt">STATISTIKA</button></div>`)
+  document.getElementById("bpRec").onclick = () => {
+    try { localStorage.setItem(BP_REC, rec ? "0" : "1") } catch {}
+    if (rec) tr.launch = null
+    bpMenu(); const last = bpSession()[0]; bpLabel(last && Date.now() - last.t < 10 * 60e3 ? last.rpm : null)
+  }
   document.getElementById("bpSt").onclick = bpStats
   document.getElementById("bpOff").onclick = () => { jHide(); bpDisconnect(); showOverlay("BATTLE PASS ODPOJEN", "xtreme") }
 }
