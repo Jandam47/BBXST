@@ -263,6 +263,46 @@ assert.ok(!(await one(pl[1], 'my_training')).players.some(x => x.reg === bot), '
 assert.ok((await one(null, 'training_history', [tid, 'all'])).matches.some(m => m.p2 === 'BOT'), 'historie zůstane')
 step('bot: založí leader/zástupce, přijme výzvu hned, zrcadlová sestava, odebrání nechá historii')
 
+// ── auto exit (50): jen jeden soupeř naráz ─────────────────────────
+{ const ms = await one(pl[0], 'training_state', [mid])                   // výzva botovi výš ukončila pl1 souboj s pl0
+  assert.equal(ms.status, 'done'); assert.equal(ms.left_by.reg, myReg1, 'pl1 odešel k botovi')
+  const st = (u, m) => one(u, 'training_state', [m])
+  const a = await one(pl[2], 'training_challenge', [tid, r0])
+  await as(pl[0], 'select training_respond($1, true)', [a])
+  await as(pl[0], 'select training_battle($1,$2,$3,$4,$5,$6,$7)', [a, crypto.randomUUID(), 1, 1, 'spin', 0, 0])
+  const w = await one(pl[0], 'training_challenge', [tid, rOut])         // pl0 → outsider, čeká
+  assert.equal((await st(pl[0], w)).status, 'pending')
+  const b = await one(outsider, 'training_challenge', [tid, r2])         // outsider vyzve pl2, pl2 přijme → odchází od pl0
+  assert.equal((await st(pl[2], b)).busy !== null, true, 'pl2 vidí, že teď hraje jinde')
+  await as(pl[2], 'select training_respond($1, true)', [b])
+  let sa = await st(pl[0], a)
+  assert.equal(sa.status, 'done', 'se souboji = hotovo'); assert.equal(sa.left_by.reg, r2)
+  const ob = (await db.query(`select * from push_outbox where tag = $1 order by id desc limit 1`, ['tr-' + a])).rows[0]
+  assert.ok(/opustil zápas/.test(ob.title) && ob.user_ids.includes(pl[0].id) && !ob.user_ids.includes(pl[2].id), 'push soupeři')
+  assert.equal((await st(pl[0], w)).status, 'pending', 'pl0 nic nezačal – jeho výzva čeká dál')
+  // outsider přijme výzvu od pl0 → jeho souboj s pl2 (bez soubojů) se zruší
+  assert.equal((await st(outsider, w)).busy !== null, true)
+  await as(outsider, 'select training_respond($1, true)', [w])
+  const sb2 = await st(pl[2], b)
+  assert.equal(sb2.status, 'canceled', 'bez soubojů = zrušeno'); assert.equal(sb2.left_by.reg, rOut)
+  // pl0 má odeslanou výzvu pl2, outsider pl2 taky; pl0 vyzve bota → souboj s outsiderem končí, jeho výzva pl2 se zruší, outsiderova ne
+  const c = await one(pl[0], 'training_challenge', [tid, r2])
+  const d = await one(outsider, 'training_challenge', [tid, r2])
+  const k = await one(pl[0], 'training_challenge', [tid, bot2])
+  assert.equal((await st(pl[0], k)).status, 'active')
+  const sw = await st(outsider, w)
+  assert.equal(sw.status, 'canceled'); assert.equal(sw.left_by.reg, r0)
+  assert.equal((await st(pl[0], c)).status, 'canceled', 'odeslaná výzva odcházejícího se zruší')
+  assert.equal((await st(outsider, d)).status, 'pending', 'cizí výzva zůstane')
+  // bot hraje s víc hráči naráz
+  assert.equal((await st(pl[1], bm2)).status, 'active', 'souboj jiného hráče s botem běží dál')
+  const e = await one(pl[2], 'training_challenge', [tid, r0])
+  assert.equal((await st(pl[0], e)).busy, (await st(pl[0], k)).p2.nick, 'busy = s kým hraju')
+  await as(pl[0], 'select training_respond($1, false)', [e])
+  await as(outsider, 'select training_end($1)', [d])
+}
+step('auto exit: nový souboj ukončí předchozí (left_by, push „opustil zápas“), zruší moje odeslané výzvy; bot hraje s víc hráči')
+
 // ── konec ─────────────────────────────────────────────────────────
 await as(pl[0], 'select training_end($1)', [mid])
 assert.equal((await one(pl[0], 'training_state', [mid])).status, 'done')

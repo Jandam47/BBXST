@@ -1968,6 +1968,7 @@ html[data-theme=ronin] {
 .ch-pop { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .ch-pop .ch-ico { font-size: 42px; line-height: 1; color: var(--bolt); text-shadow: 0 0 18px rgba(var(--bolt-rgb), .55); animation: chPulse 1.2s ease-in-out infinite; }
 .ch-pop h2 { margin: 0; font-size: 21px; }
+.ch-pop .ch-busy { margin: 0; padding: 6px 10px; border: 1px solid rgba(var(--bolt-rgb),.35); border-radius: 8px; background: rgba(var(--bolt-rgb),.06); }
 .ch-pop h2::before { display: none; }
 .ch-pop h2 b { color: var(--bolt); }
 .ch-pop .ch-btns { width: 100%; margin-top: 6px; }

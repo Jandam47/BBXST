@@ -2702,6 +2702,7 @@ function trLeaveJudge() {
 
 async function trLoadMatch(id, quiet, autoAccept) {
   trAsked.add(id)
+  clearInterval(tr.waitPoll); tr.waitPoll = null              // čekání na moji výzvu – teď hraju tohle
   let st
   try { st = await rpc("training_state", { p_match: id }) } catch (e) {
     if (quiet && !isNetErr(e)) { try { localStorage.removeItem(TR_KEY) } catch (x) {} ; return }   // obnova po startu: už nejsem judge
@@ -2709,7 +2710,7 @@ async function trLoadMatch(id, quiet, autoAccept) {
   }
   if (st.status === "pending") {
     if (st.me === 2) {
-      if (!autoAccept && !await jConfirm(`<b>${esc(st.p1.nick)}</b> tě vyzývá na trénink. Přijmout?`, "PŘIJMOUT")) return
+      if (!autoAccept && !await jConfirm(`<b>${esc(st.p1.nick)}</b> tě vyzývá na trénink. Přijmout?${trBusyNote(st.busy)}`, "PŘIJMOUT")) return
       try { await rpc("training_respond", { p_match: id, p_accept: true }) } catch (e) { return jAlert(esc(e.message)) }
       st = await rpc("training_state", { p_match: id })
     } else return trWait(st)
@@ -2730,9 +2731,13 @@ async function trLoadMatch(id, quiet, autoAccept) {
   if (!quiet) showOverlay(`${trIsJudge() ? "JUDGE · " : ""}${player1Name} VS ${player2Name}`, "win")
 }
 
+// auto exit (50): přijetím jiné výzvy se rozehraný souboj ukončí
+const trBusyNote = (nick) => nick ? `<br><small style="opacity:.75">Souboj s <b>${esc(nick)}</b> se tím ukončí.</small>` : ""
+
 // čeká, až vyzvaný potvrdí
 function trWait(st) {
-  jShow(`<h3>VÝZVA ODESLÁNA</h3><p>Čekám, až <b>${esc(st.p2.nick)}</b> potvrdí výzvu (v BBXU nebo v BBXST).</p>
+  jShow(`<h3>VÝZVA ODESLÁNA</h3><p>Čekám, až <b>${esc(st.p2.nick)}</b> potvrdí výzvu (v BBXU nebo v BBXST).${st.busy
+      ? `<br><small>Až potvrdí, souboj s <b>${esc(st.busy)}</b> se ukončí.</small>` : ""}</p>
     <div class="jRow"><button class="qr-btn cancel" id="trWaitNo">ZRUŠIT VÝZVU</button><button class="qr-btn confirm" id="trWaitOk">SCHOVAT</button></div>`)
   document.getElementById("trWaitOk").onclick = () => { jHide() }
   document.getElementById("trWaitNo").onclick = async () => {
@@ -2746,6 +2751,7 @@ function trWait(st) {
     if (s2.status === "pending") return
     clearInterval(tr.waitPoll); tr.waitPoll = null; jHide()
     if (s2.status === "active") { if (vibrateEnabled) navigator.vibrate?.([200, 100, 200]); trLoadMatch(st.id) }
+    else if (s2.left_by && s2.left_by.reg === st.p1.reg) showOverlay("VÝZVA ZRUŠENA", "xtreme")    // hraju s někým jiným
     else jAlert(`<b>${esc(st.p2.nick)}</b> výzvu odmítl.`)
   }, 2000)
 }
@@ -2762,6 +2768,17 @@ async function trRefresh() {
     if (st.status !== "active") {
       trUnload(); trSetModeUI(); trRender()
       try { localStorage.removeItem(TR_KEY) } catch (e) {}
+      const mine = st.me === 1 ? st.p1.reg : st.me === 2 ? st.p2.reg : null
+      if (st.left_by && st.left_by.reg === mine) {           // auto exit (50): přijal jsem výzvu jinde → načíst nový souboj
+        const info = await trLoadInfo().catch(() => null)
+        const now = (info?.matches || []).find(m => m.status === "active")
+        if (now) return trLoadMatch(now.id)
+        return showOverlay("SOUBOJ UKONČEN", "win")
+      }
+      if (st.left_by) {                                      // soupeř začal hrát s někým jiným
+        if (vibrateEnabled) navigator.vibrate?.([200, 100, 200])
+        return showOverlay(`${st.left_by.nick} OPUSTIL ZÁPAS`, "xtreme")
+      }
       return showOverlay("SOUBOJ UKONČEN", "win")
     }
     if (st.me === 0 && tr.uid && st.judge?.user_id !== tr.uid) {     // judge převzal někdo jiný
@@ -3606,7 +3623,8 @@ async function trCheckChallenges(reload) {
   if (!inc || !document.getElementById("jOverlay").classList.contains("hidden")) return    // jiné okno – zkusí se příště
   trAsked.add(inc.id); trChOpen = inc.id
   if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([200, 100, 200])
-  jShow(`<h3>VÝZVA</h3><p><b style="color:var(--gold)">${esc(inc.opponent)}</b> tě vyzývá na souboj</p>
+  const cur = (tr.info?.matches || []).find(m => m.status === "active" && m.id !== inc.id)
+  jShow(`<h3>VÝZVA</h3><p><b style="color:var(--gold)">${esc(inc.opponent)}</b> tě vyzývá na souboj${trBusyNote(cur?.opponent)}</p>
     <div class="jRow"><button class="qr-btn cancel" id="jChNo">ODMÍTNOUT</button><button class="qr-btn confirm" id="jChYes">PŘIJMOUT</button></div>`)
   document.getElementById("jChNo").onclick = async () => {
     trChOpen = null; jHide()

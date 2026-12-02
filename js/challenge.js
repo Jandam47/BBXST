@@ -29,6 +29,7 @@ export async function challengePopup(mid, { force = false } = {}) {
       <div class="ch-ico" aria-hidden="true">⚔</div>
       <h2><b>${st.p1.nick}</b> tě vyzývá na souboj</h2>
       <p class="muted small">${st.tournament?.name || 'Komunitní trénink'} · ${(st.settings?.mode || '3v3').replace('v', ' v ')}</p>
+      ${st.busy ? html`<p class="small ch-busy">Hraješ s <b>${st.busy}</b> – přijetím se ten souboj ukončí.</p>` : ''}
       <div class="row ch-btns">
         <button class="btn grow" data-ch="no">Odmítnout</button>
         <button class="btn grow primary" data-ch="yes">Přijmout</button>
