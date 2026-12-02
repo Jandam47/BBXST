@@ -40,19 +40,6 @@ assert.deepEqual(await one(a, 'push_status', [`https://push.example/${a.id}`]), 
 await fails(a, 'select * from push_subscriptions', [], /permission/)
 step('odběr: uložení, stav zařízení, tabulka není čitelná z klienta')
 
-// bazar: zájemce → prodejce, odpověď → zájemce; autor sám sobě nic
-await since()
-const ad = await one(a, 'bazar_save', [null, 'Leon Claw', 150, null, [`${a.id}/p.jpg`]])
-await as(b, 'select bazar_comment($1,$2)', [ad, 'Beru!'])
-assert.equal((await sentTo(a))[0]?.title, `PB${sfx} ti napsal v bazaru`)
-assert.equal((await sentTo(b)).length, 0, 'autor sám sobě nic')
-await nap(); await as(a, 'select bazar_comment($1,$2,$3)', [ad, 'Platí', b.id])
-assert.equal((await sentTo(b))[0]?.url, `#/bazar/${ad}`)
-// bez odběru se nic nezapíše
-const ad2 = await one(quiet, 'bazar_save', [null, 'Tichý', 1, null, [`${quiet.id}/x.jpg`]])
-await since(); await nap(); await as(b, 'select bazar_comment($1,$2)', [ad2, 'Haló'])
-assert.equal((await db.query('select count(*)::int n from push_outbox where id > $1', [mark])).rows[0].n, 0)
-step('bazar: zpráva přijde druhé straně, autorovi ani hráči bez upozornění nic')
 
 // turnaj: info k turnaji přihlášeným, start, aréna
 const t = (await db.query(`insert into tournaments (kind, name, swiss_rounds, top_cut, created_by) values ('tournament', 'Push Cup ${sfx}', 3, 0, $1) returning id`, [org.id])).rows[0]

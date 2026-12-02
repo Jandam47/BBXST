@@ -72,3 +72,34 @@ export async function adminBackup(box) {
   }))
   draw()
 }
+
+// ── limity opakovaných akcí (53): kdo dnes narazil na denní limit přihlášek + kdo nejvíc zapisuje (24 h) ──
+const RATE_NAMES = { chat: 'chat', reg: 'přihlášky', reg_edit: 'úpravy přihlášek', profile: 'profil', fav: 'oblíbené',
+  challenge: 'výzvy', training: 'trénink', vote: 'ankety', community: 'komunity', fashion: 'fashion', follow: 'sledování',
+  push: 'notifikace', seen: 'přečteno', report: 'nahlášení' }
+export async function adminLimits(box) {
+  let d
+  const load = async () => {
+    try { d = await rpc('rate_overview') } catch (e) { return mount(box, html`<p class="bad-t">${errMsg(e)}</p>`) }
+    draw()
+  }
+  const draw = () => mount(box, html`
+    <h2>Limity</h2>
+    <p class="hint">Hráč (i host) smí poslat 1 přihlášku za 30 s a nejvýš 10 za den. Na další ho pustíš tlačítkem <b>Povolit další</b>
+      (platí do půlnoci, další den se počítá znovu). Organizátoři a výš limit na přihlášky nemají. Chat: 2 zprávy za sebou, třetí po 5 s.</p>
+    <h3 style="margin-top:14px">Narazili dnes na limit přihlášek</h3>
+    ${d.blocked.length ? html`<div class="list">${d.blocked.map(b => html`<div class="li">
+        <div class="grow"><b>${b.nick}</b><div class="small faint">${b.count} přihlášek · naposledy ${timeAgo(b.last)}</div></div>
+        <button class="btn sm primary" data-rreset="${b.user_id}">Povolit další</button></div>`)}</div>`
+      : html`<p class="small muted">Nikdo – v pořádku.</p>`}
+    <h3 style="margin-top:16px">Nejvíc zápisů za 24 h</h3>
+    ${d.top.length ? html`<div class="list">${d.top.map(t => html`<div class="li"><div class="grow"><b>${t.nick}</b>
+        <div class="small faint">${Object.entries(t.actions).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${RATE_NAMES[k] || k} ${n}×`).join(' · ')}</div></div>
+        <span class="num">${t.count}</span></div>`)}</div>`
+      : html`<p class="small muted">Za posledních 24 hodin nic.</p>`}`)
+  on(box, 'click', '[data-rreset]', (e, b) => busy(b, async () => {
+    try { await rpc('rate_reset', { p_user: b.dataset.rreset, p_action: 'reg' }); toast('Hráč může zase posílat přihlášky.', 'ok'); await load() }
+    catch (err) { toast(errMsg(err), 'err') }
+  }))
+  await load()
+}

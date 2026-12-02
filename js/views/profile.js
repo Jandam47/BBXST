@@ -2,7 +2,7 @@
 //  Profil hráče: role, statistiky, historie turnajů, beyblady, rating
 // ════════════════════════════════════════════════════════════════
 import { sb, state, rpc, q, errMsg, refreshMe, isLoggedIn } from '../supa.js'
-import { adminErrors, adminBackup, backupDue } from '../admin.js'
+import { adminErrors, adminBackup, backupDue, adminLimits } from '../admin.js'
 import { leagueBadges, leagueRolesCard } from './leagues.js'
 import { installCard } from '../install.js'
 import { html, mount, on, formData, toast, modal, busy, confirmBox, fmtDate, raw, plural, kindLabel, finishTiles, qrSvg, qrPng } from '../ui.js'
@@ -369,6 +369,7 @@ const OPEN = {
   backup: () => adminBox('admin-bk', adminBackup),
   reports: () => adminBox('admin-rep', adminReports),
   errors: () => adminBox('admin-err', adminErrors),
+  limits: () => adminBox('admin-lim', adminLimits),
   requests: () => adminBox('admin-req', adminRequests),
   staff: () => staffSheet(),
   words: () => wordsSheet(),
@@ -387,13 +388,14 @@ export async function openSettingsWheel(p, rerender, start) {
   const c = counts || {}
   const due = lvl >= 4 && counts && backupDue(c.backup_at)
   const admin = { label: 'Správa', icon: 'shield', color: 'var(--bolt)', hidden: lvl < 3,
-    badge: (c.requests || 0) + (c.reports || 0) + (c.errors || 0) + (due ? 1 : 0) || null, children: [
+    badge: (c.requests || 0) + (c.reports || 0) + (c.errors || 0) + (c.limits || 0) + (due ? 1 : 0) || null, children: [
       { label: 'Žádosti ke schválení', short: 'Žádosti', icon: 'users', hidden: lvl < 4, badge: c.requests || null, run: OPEN.requests },
       { label: 'Nahlášený obsah', short: 'Nahlášené', icon: 'flag', badge: c.reports || null, run: OPEN.reports },
       { label: 'Chyby z telefonů', short: 'Chyby', icon: 'bug', badge: c.errors || null, run: OPEN.errors },
       { label: 'Záloha dat', short: 'Záloha', icon: 'disk', hidden: lvl < 4, badge: due ? '!' : null, run: OPEN.backup },
       { label: 'Lidé s funkcí', short: 'Funkce', icon: 'star', run: OPEN.staff },
       { label: 'Zakázaná slova', short: 'Slova', icon: 'lock', hidden: lvl < 4, run: OPEN.words },
+      { label: 'Limity zápisů', short: 'Limity', icon: 'warn', hidden: lvl < 4, badge: c.limits || null, run: OPEN.limits },
     ] }
   const vis = (n) => n.children ? { ...n, children: n.children.filter(c => !c.hidden).map(vis) } : n
   if (start === 'admin') return openCreateWheel(vis(admin), { title: 'Správa', hint: 'Co chceš vyřídit?', label: 'Správa' })
@@ -430,9 +432,10 @@ async function adminStrip(main, p, rerender) {
     c.requests && plural(c.requests, 'žádost', 'žádosti', 'žádostí'),
     c.reports && plural(c.reports, 'nahlášení', 'nahlášení', 'nahlášení'),
     c.errors && plural(c.errors, 'chyba', 'chyby', 'chyb'),
+    c.limits && plural(c.limits, 'hráč na limitu', 'hráči na limitu', 'hráčů na limitu'),
     due && 'čas na zálohu',
   ].filter(Boolean)
-  const n = (c.requests || 0) + (c.reports || 0) + (c.errors || 0) + (due ? 1 : 0)
+  const n = (c.requests || 0) + (c.reports || 0) + (c.errors || 0) + (c.limits || 0) + (due ? 1 : 0)
   const b = main.querySelector('.prof-gear-badge')
   if (b && n) { b.hidden = false; b.textContent = n > 99 ? '99+' : n }
   const strip = main.querySelector('#admin-strip')

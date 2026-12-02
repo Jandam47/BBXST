@@ -57,9 +57,11 @@ assert.equal((await db.query('select count(*)::int n from chat_messages where id
 assert.ok(!(await one(admin, 'report_list')).some(r => r.target === String(m.id)), 'vyřízené zmizí')
 assert.equal((await db.query("select count(*)::int n from reports where target = $1 and status = 'done' and action = 'deleted'", [String(m.id)])).rows[0].n, 2)
 
-const ad = await one(p2, 'bazar_save', [null, 'Podezřelý inzerát', 10, 'pošli zálohu', [`${p2.id}/q.jpg`]])
+// bazar je zrušený (53) – starý inzerát a komentář vložíme přímo
+const ad = (await db.query(`insert into bazar_ads (user_id, title, price, description, photos) values ($1, 'Podezřelý inzerát', 10, 'pošli zálohu', $2) returning id`,
+  [p2.id, [`${p2.id}/q.jpg`]])).rows[0].id
 await as(p1, 'select report_create($1,$2,$3)', ['bazar_ad', ad, 'podvod'])
-await as(p1, 'select bazar_comment($1,$2)', [ad, 'Je to originál?'])
+await db.query(`insert into bazar_comments (ad_id, buyer_id, author_id, nick, body) values ($1, $2, $2, 'p1', 'Je to originál?')`, [ad, p1.id])
 const cm = (await db.query('select id from bazar_comments where ad_id = $1', [ad])).rows[0].id
 await fails(org, 'select report_create($1,$2,$3)', ['bazar_comment', String(cm), 'spam'], /neexistuje/)   // cizí vlákno nevidí
 await as(p2, 'select report_create($1,$2,$3)', ['bazar_comment', String(cm), 'urazky'])
@@ -82,7 +84,7 @@ await db.query(`insert into registrations (tournament_id, user_id, nick, deck, f
 const had = (await db.query('select count(*)::int n from registrations where user_id = $1', [p1.id])).rows[0].n
 await nap()
 await as(p1, "insert into chat_messages (room_id, body) values ('volny', 'sbohem')")
-await as(p1, 'select bazar_save($1,$2,$3,$4,$5)', [null, 'Můj bey', 100, null, [`${p1.id}/a.jpg`, `${p1.id}/b.jpg`]])
+await db.query(`insert into bazar_ads (user_id, title, price, photos) values ($1, 'Můj bey', 100, $2)`, [p1.id, [`${p1.id}/a.jpg`, `${p1.id}/b.jpg`]])
 assert.deepEqual((await one(p1, 'bazar_my_photos')).sort(), [`${p1.id}/a.jpg`, `${p1.id}/b.jpg`])
 await fails(p1, 'select delete_my_account($1)', ['nekdo'], /přesně svůj nick/)
 await fails(boss, 'select delete_my_account($1)', [boss.nick], /Hlavní admin/)

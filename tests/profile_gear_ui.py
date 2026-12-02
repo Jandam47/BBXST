@@ -145,7 +145,7 @@ with sync_playwright() as p:
     a.click('.prof-gear'); a.wait_for_selector('.cw-overlay .cw-sec')
     assert 'Správa' in labels(a)
     sec(a, 'Správa')
-    assert labels(a) == ['Žádosti ke schválení', 'Nahlášený obsah', 'Chyby z telefonů', 'Záloha dat', 'Lidé s funkcí', 'Zakázaná slova'], labels(a)
+    assert labels(a) == ['Žádosti ke schválení', 'Nahlášený obsah', 'Chyby z telefonů', 'Záloha dat', 'Lidé s funkcí', 'Zakázaná slova', 'Limity zápisů'], labels(a)
     a.screenshot(path=OUT + '310_admin_wheel.png')
     sec(a, 'Lidé s funkcí'); a.wait_for_selector('.modal h3')
     assert 'Org' in a.inner_text('.modal') or 'Organizátor' in a.inner_text('.modal')

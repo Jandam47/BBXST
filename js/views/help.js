@@ -22,6 +22,7 @@ const S = [
       <li>Vstupenku máš i v profilu: <b>⚙ → Vstupenka</b> (když jsi v turnaji). Telefon si ji pamatuje, takže se ukáže i bez signálu.</li>
       <li><b>Kontrola registrace:</b> na místě ukaž QR kód organizátorovi. Zkontroluje, že máš beyblady z přihlášky, a na vstupence pak svítí <i>✓ Registrace zkontrolována</i>. Když potom beyblady změníš, musí tě zkontrolovat znovu.</li>
       <li>Beyblady můžeš měnit, dokud turnaj nezačne. Pak už ne.</li>
+      <li><b>Limit přihlášek:</b> další přihlášku můžeš poslat nejdřív za 30 sekund a za den nejvýš 10. Když potřebuješ víc, napiš hlavnímu adminovi (Komunikace → Dotazy a připomínky) – limit ti na ten den obnoví.</li>
       <li><b>Uzávěrka registrace:</b> když organizátor spustí odpočet, uvidíš nahoře u akce „Registrace se uzavře za…“ (a velký na TV). Po vypršení se už nepřihlásíš ani nezměníš beyblady – odhlásit se jde dál.</li>
       <li><b>Vstupné:</b> když se na turnaji platí, uvidíš v záhlaví turnaje 💰 a částku. Zaplatíš na místě pokladníkovi nebo organizátorovi – ukážeš mu QR kód a na vstupence pak svítí <i>💰 Vstupné zaplaceno</i>.</li>
     </ul>`],
@@ -176,6 +177,7 @@ const S = [
       <li><b>Ankety</b> zakládají organizátoři a admini: otázka, 2–10 možností, délka (od 15 minut po týden nebo vlastní konec), hlasování pro víc možností a anonymní režim. Hlasuje každý s účtem a do konce může hlas změnit. Výsledky uvidíš po hlasování, po skončení je vidí všichni. U anonymní ankety nikdo neuvidí, kdo jak hlasoval.</li>
       <li><b>Dotazy a připomínky</b> jsou soukromé – přečte je jen hlavní admin. Odpověď ti přijde zpátky do Komunikace (a na telefon, když máš zapnutá upozornění).</li>
       <li>Sprostá slova se v chatu automaticky nahradí hvězdičkami. Nevhodnou zprávu nahlas přes <b>⚑</b>. Admin ji posoudí.</li>
+      <li>Dvě zprávy můžeš poslat hned za sebou, na třetí počkej 5 sekund – ochrana proti spamu.</li>
     </ul>`],
   ['notify', 'Upozornění na telefonu', html`
     <ul>
