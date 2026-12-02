@@ -63,6 +63,9 @@ with sync_playwright() as p:
     # ── blade: ★ → kolečko se dvěma oblíbenými? (jen Phoenix Wing) → výběr ──
     a.click('.nbF[data-k="blade"] .nbFav'); a.wait_for_selector('#trWheel:not(.hidden) .fwDial')
     assert a.locator('.fwK').count() == 1 and 'BLADE' in a.inner_text('.fwTitle')
+    assert a.inner_text('#fwCenter') == '✕', 'z pole = zavřít'
+    a.click('#fwCenter'); a.wait_for_selector('#trWheel', state='hidden'); a.wait_for_timeout(450)
+    a.click('.nbF[data-k="blade"] .nbFav'); a.wait_for_selector('#trWheel:not(.hidden) .fwDial')
     a.screenshot(path=OUT + '230_fav_blade_wheel.png')
     tapfav(a, 'Phoenix Wing'); a.wait_for_selector('#trWheel', state='hidden'); a.wait_for_timeout(450)
     assert a.input_value('#nbBlade') == 'Phoenix Wing'
@@ -87,6 +90,9 @@ with sync_playwright() as p:
     a.click('#nbBit'); a.wait_for_selector('#trWheel:not(.hidden) .tbDial #tbBest')
     a.click('#twFav'); a.wait_for_selector('#trWheel:not(.hidden) .fwDial')
     assert a.locator('.fwK').count() == 2
+    assert a.inner_text('#fwCenter') == '←', 'z kolečka bitů = zpět'
+    a.click('#fwCenter'); a.wait_for_selector('#trWheel:not(.hidden) .tbDial #tbBest')     # zpět na kolečko bitů
+    a.click('#twFav'); a.wait_for_selector('#trWheel:not(.hidden) .fwDial')
     a.screenshot(path=OUT + '233_fav_bit_wheel.png')
     tapfav(a, 'Turbo'); a.wait_for_selector('#trWheel', state='hidden'); a.wait_for_timeout(450)
     assert a.input_value('#nbBit') == 'Turbo' and a.input_value('#nbRatchet') == ''

@@ -29,7 +29,7 @@ Komunikuj **česky**, celé UI je česky.
   pod tím „DECKY HRÁČŮ“; na šířce dva sloupce.
   **Oblíbené díly** (49, `fav_parts`: category + oficiální název, trigger `bbx_fav_part_fill` srovná název přes `bbx_part`, max 120,
   jen vlastní, jen účet): v „NOVÝ / UPRAVIT BEY“ má každé pole dílu žlutou ★ (`.nbFav`) → `trFavWheel` = kolečko oblíbených té
-  kategorie (výseče jako `trBitWheel`, 1–3 řady podle počtu, bit = zkratka + název, popisky se zmenší podle místa ve výseči; střed = zpět,
+  kategorie (výseče jako `trBitWheel`, 1–3 řady podle počtu, bit = zkratka + název, popisky se zmenší podle místa ve výseči; střed jako v Založ akci: ✕ = zavřít (otevřeno ★ u pole), ← = zpět na kolečko bitů / ratchetů (`from`),
   VŠECHNY DÍLY = normální výběr, ☆ aktuální díl = přidat jedním klepnutím) a `trFavManage` (seznam dílů kategorie s hledáním,
   klepnutí = přidat / odebrat). Kolečko ratchetů i bitů má tlačítko ★ OBLÍBENÉ (`#twFav`). Turbo / Operate z oblíbených smaže ratchet
   a ratchet z oblíbených je zase zruší (`trFavApply`). Cache `trLoadFavParts` 60 s.
