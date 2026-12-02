@@ -33,7 +33,7 @@ with sync_playwright() as p:
     h.goto(BASE + '#/me'); h.wait_for_selector('.prof-fav')
     h.screenshot(path=OUT + '400_prof_star.png')
     h.click('.prof-fav'); h.wait_for_selector('.cw-overlay .cw-sec')
-    assert labels(h) == ['Oblíbené buildy', 'Decky', 'Nový build'], labels(h)
+    assert labels(h) == ['Oblíbené buildy', 'Decky', 'Oblíbené díly', 'Nový build'], labels(h)
     h.screenshot(path=OUT + '401_choose_wheel.png')
 
     # nový build přes kolečko

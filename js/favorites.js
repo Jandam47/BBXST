@@ -120,6 +120,79 @@ export async function deleteDeck(d, after) {
   catch (e) { toast(errMsg(e), 'err') }
 }
 
+// ── oblíbené díly (49): v BBXST na tréninku přes ★ u dílu ──
+export const PART_GROUPS = [
+  { k: 'blade', label: 'Blade', cats: ['blade'] },
+  { k: 'ratchet', label: 'Ratchet', cats: ['ratchet'] },
+  { k: 'bit', label: 'Bit', cats: ['bit'] },
+  { k: 'lock', label: 'Lock chip', cats: ['lock_chip'], cx: true },
+  { k: 'main', label: 'Main / metal blade', cats: ['main_blade', 'metal_blade'], cx: true },
+  { k: 'over', label: 'Over blade', cats: ['over_blade'], cx: true },
+  { k: 'assist', label: 'Assist blade', cats: ['assist_blade'], cx: true },
+]
+let pcache = null, pcacheAt = 0
+export async function loadFavParts(force = false) {
+  if (!hasAccount()) return []
+  if (!force && pcache && Date.now() - pcacheAt < 60000 && pcache.uid === state.user.id) return pcache.list
+  const list = await q(sb.from('fav_parts').select('id,category,name').order('created_at'))
+  pcache = { uid: state.user.id, list }; pcacheAt = Date.now()
+  return list
+}
+const partSort = (k) => (a, b) => k === 'bit' ? (a.abbr || a.name).localeCompare(b.abbr || b.name, 'en', { sensitivity: 'base' })
+  : a.name.localeCompare(b.name, 'en', { numeric: true, sensitivity: 'base' })
+const pnorm = (x) => String(x ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[\s-]+/g, '')
+
+// přidat / odebrat oblíbené díly jedné skupiny: hledání + seznam s hvězdičkami
+export async function favPartsModal(group, after) {
+  let cat, favs
+  try { [cat, favs] = await Promise.all([loadParts(), loadFavParts(true)]) } catch (e) { return toast(errMsg(e), 'err') }
+  const parts = group.cats.flatMap(c => cat.byCat[c] || []).slice().sort(partSort(group.k))
+  const isFav = (p) => favs.some(x => x.category === p.category && x.name === p.name)
+  let changed = false
+  modal(html`
+    <h2>★ Oblíbené · ${group.label}</h2>
+    <p class="small muted">Klepnutím díl přidáš nebo odebereš. V BBXST na tréninku je pak vybereš přes ★ u dílu.</p>
+    <input class="input" type="search" id="fp-q" placeholder="Hledat díl (název, zkratka)" autocomplete="off" aria-label="Hledat díl">
+    <div class="fp-list" id="fp-list" role="group" aria-label="Díly"></div>
+    <button class="btn primary block" data-close style="margin-top:12px">Hotovo</button>`, {
+    onMount: (box) => {
+      const qEl = box.querySelector('#fp-q'), listEl = box.querySelector('#fp-list')
+      const keys = (p) => [p.name, p.abbr, ...(p.aliases || [])].filter(Boolean).map(pnorm)
+      const draw = () => {
+        const t = pnorm(qEl.value)
+        const hits = parts.filter(p => !t || keys(p).some(x => x.includes(t)))
+        mount(listEl, hits.length ? hits.map(p => html`<button type="button" class="fp-it ${isFav(p) ? 'on' : ''}" data-p="${p.category}|${p.name}" aria-pressed="${isFav(p)}">
+            <span class="fp-star" aria-hidden="true">${isFav(p) ? '★' : '☆'}</span><span class="grow">${p.name}</span>
+            ${p.abbr && group.k === 'bit' ? html`<span class="small muted">${p.abbr}</span>` : ''}</button>`)
+          : html`<p class="muted small">Žádný díl – zkus jiný název.</p>`)
+      }
+      qEl.addEventListener('input', draw)
+      on(box, 'click', '[data-p]', async (e, b) => {
+        if (b.disabled) return
+        const [category, name] = [b.dataset.p.slice(0, b.dataset.p.indexOf('|')), b.dataset.p.slice(b.dataset.p.indexOf('|') + 1)]
+        const p = parts.find(x => x.category === category && x.name === name)
+        b.disabled = true
+        try {
+          if (isFav(p)) {
+            const row = favs.find(x => x.category === p.category && x.name === p.name)
+            await q(sb.from('fav_parts').delete().eq('id', row.id))
+            favs = favs.filter(x => x !== row)
+          } else {
+            const [row] = await q(sb.from('fav_parts').insert({ category: p.category, name: p.name }).select('id,category,name'))
+            favs = [...favs, row]
+          }
+          pcache = null; changed = true
+        } catch (err) { toast(errMsg(err), 'err') }
+        b.disabled = false
+        b.classList.toggle('on', isFav(p)); b.setAttribute('aria-pressed', isFav(p))
+        b.querySelector('.fp-star').textContent = isFav(p) ? '★' : '☆'
+      })
+      draw()
+    },
+    onClose: () => { if (changed) after?.() },
+  })
+}
+
 // ── výběr ze seznamu (modal) → Promise s vybranou položkou nebo null ──
 function pickModal(title, items, row) {
   return new Promise(res => {

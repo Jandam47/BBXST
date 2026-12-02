@@ -886,6 +886,37 @@ body.training.has-tmatch .trainBar .drawBtn { display: block; }
 .nbOpt.on { color: #00ffaa; }
 .nbOpt:active { background: rgba(0,229,255,.15); }
 .nbNone { padding: 10px 12px; font-family: 'Rajdhani', sans-serif; font-size: 15px; color: rgba(255,255,255,.5); letter-spacing: 0; }
+/* oblíbené díly: ★ v poli, kolečko oblíbených, seznam přidat / odebrat */
+.trNew .nbIn.fav input { padding-right: 82px; }
+.nbFav { position: absolute; right: 42px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; border-radius: 8px;
+  background: transparent; color: #ffd84a; font-size: 19px; cursor: pointer; text-shadow: 0 0 8px rgba(255,216,74,.6); }
+.nbFav:active { background: rgba(255,216,74,.15); }
+.twSpecial.twFav { border-style: solid; }
+.fwTitle { color: #ffd84a; }
+.fwK text.nm { font-family: 'Rajdhani', sans-serif; fill: white; }
+.fwK .fwSub { font-family: 'Rajdhani', sans-serif; font-weight: 600; fill: rgba(255,255,255,.85); }
+.fwK.on .fwSub { fill: #021; }
+.fwRing { fill: none; stroke: rgba(255,216,74,.35); stroke-width: 1; stroke-dasharray: 4 5; }
+.fwCenter { position: absolute; inset: 30%; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 1px solid rgba(255,216,74,0.45); background: #050b11; box-shadow: 0 0 24px rgba(255,216,74,0.12) inset; padding: 0 9%; cursor: pointer; color: white; }
+.fwCenter b { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: clamp(13px, 6cqw, 22px); line-height: 1.1; text-align: center; color: #ffd84a; }
+.fwCenter small { font-family: 'Orbitron', monospace; font-size: clamp(7px, 2.6cqw, 10px); letter-spacing: 1.5px; color: rgba(200,240,255,0.5); text-align: center; }
+.fwDial.empty .fwCenter { inset: 22%; }
+.fmBox { width: min(560px, 100%); display: flex; flex-direction: column; gap: 10px; max-height: 100%; min-height: 0; }
+.fmSearch { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(0,229,255,0.55); padding: 2px 4px 4px; }
+.fmSearch svg { flex: none; width: 18px; height: 18px; fill: none; stroke: #00e5ff; stroke-width: 2.2; stroke-linecap: round; }
+.fmQ { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: white; font: 700 17px 'Rajdhani', sans-serif; padding: 4px 0; }
+.fmQ::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.fmList { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; overflow-y: auto; max-height: 52vh;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 2px; }
+.fmRow { display: flex; align-items: center; gap: 8px; text-align: left; font-family: 'Rajdhani', sans-serif; font-size: 17px; font-weight: 600;
+  color: white; background: #0a1520; border: 1px solid #1a3a4a; border-radius: 10px; padding: 9px 10px; cursor: pointer; min-width: 0; }
+.fmRow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fmRow i { font-style: normal; color: rgba(255,216,74,.55); font-size: 17px; }
+.fmRow small { color: rgba(200,240,255,.5); font-family: 'Orbitron', monospace; font-size: 10px; }
+.fmRow.on { border-color: rgba(255,216,74,.7); background: rgba(255,216,74,.08); box-shadow: 0 0 12px rgba(255,216,74,.15); }
+.fmRow.on i { color: #ffd84a; text-shadow: 0 0 8px rgba(255,216,74,.7); }
+.fmRow:disabled { opacity: .5; }
 .trNew .full { grid-column: 1 / -1; }
 .trNew [hidden] { display: none; }
 
@@ -3070,7 +3101,7 @@ function eatGhostClicks(ms = 450) {
   types.forEach(t => document.addEventListener(t, eat, true))
   setTimeout(() => types.forEach(t => document.removeEventListener(t, eat, true)), ms)
 }
-function trRatchetWheel(cur, curBit, onPick) {
+function trRatchetWheel(cur, curBit, onPick, onFav = null) {
   const box = document.getElementById("trWheel")
   const have = new Set(tr.parts.filter(p => p.category === "ratchet").map(p => p.name))
   const specials = TW_SPECIAL.filter(([n]) => tr.parts.some(p => p.category === "bit" && p.name === n))
@@ -3083,7 +3114,8 @@ function trRatchetWheel(cur, curBit, onPick) {
     const ok = t && h && have.has(`${t}-${h}`)
     box.innerHTML = `<div class="twSide"><div class="trTitle">RATCHET</div>
         ${specials.map(([n, ab]) => `<button class="twSpecial ${curBit === n ? "on" : ""}" data-sp="${n}">${n.toUpperCase()}<small>${ab} · ratchet je v bitu</small></button>`).join("")}
-        <button class="twSpecial twNone ${!cur && !specials.some(([n]) => n === curBit) ? "on" : ""}" id="twNone">BEZ RATCHETU<small>jen na tréninku</small></button></div>
+        <button class="twSpecial twNone ${!cur && !specials.some(([n]) => n === curBit) ? "on" : ""}" id="twNone">BEZ RATCHETU<small>jen na tréninku</small></button>
+        ${onFav ? `<button class="twSpecial twFav" id="twFav">★ OBLÍBENÉ<small>tvoje ratchety</small></button>` : ""}</div>
       <div class="twDial">
         ${TW_HEIGHTS.map((v, i) => `<button class="twK h ${v === h ? "on" : ""}" style="${at(i, TW_HEIGHTS.length, 43)}" data-h="${v}"
             ${[...have].some(x => x.endsWith("-" + v) && (!t || x === `${t}-${v}`)) ? "" : "disabled"}>${v}</button>`).join("")}
@@ -3108,6 +3140,8 @@ function trRatchetWheel(cur, curBit, onPick) {
     document.getElementById("twNone").onclick = () => done({ ratchet: "", none: true })
     document.getElementById("twOk").onclick = () => ok && done({ ratchet: `${t}-${h}` })
     document.getElementById("twBack").onclick = () => box.classList.add("hidden")
+    const fav = document.getElementById("twFav")
+    if (fav) fav.onclick = () => { box.classList.add("hidden"); onFav() }
   }
   draw()
   box.classList.remove("hidden")
@@ -3122,7 +3156,7 @@ function tbSector(r0, r1, a0, a1) {
   const big = a1 - a0 > 180 ? 1 : 0
   return `M${p(r1, a0)}A${r1} ${r1} 0 ${big} 1 ${p(r1, a1)}L${p(r0, a1)}A${r0} ${r0} 0 ${big} 0 ${p(r0, a0)}Z`
 }
-function trBitWheel(cur, onPick, startQ = "") {
+function trBitWheel(cur, onPick, startQ = "", onFav = null) {
   const box = document.getElementById("trWheel")
   const lab = (p) => p.abbr || p.name.slice(0, 2)
   const special = (p) => TW_SPECIAL.some(([n]) => n === p.name)
@@ -3155,7 +3189,8 @@ function trBitWheel(cur, onPick, startQ = "") {
   }).join("")
   box.innerHTML = `<div class="twSide"><div class="trTitle">BIT</div>
       <div class="tbCur">${curP ? esc(curP.name.toUpperCase()) : ""}</div>
-      <div class="tbTip"><b>TIP</b>Hledej písmenkovou zkratkou, je to rychlejší: <i>F</i> Flat, <i>LF</i> Low Flat, <i>GB</i> Gear Ball</div></div>
+      <div class="tbTip"><b>TIP</b>Hledej písmenkovou zkratkou, je to rychlejší: <i>F</i> Flat, <i>LF</i> Low Flat, <i>GB</i> Gear Ball</div>
+      ${onFav ? `<button class="twSpecial twFav" id="twFav">★ OBLÍBENÉ<small>tvoje bity</small></button>` : ""}</div>
     <div class="tbDial"><svg viewBox="0 0 320 320">${segs}</svg>
       <div class="tbCenter"><label class="tbSearch">${TB_LENS}<input class="tbQ" type="search" placeholder="hledat" value="${esc(startQ)}"
           autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Hledat bit"></label>
@@ -3209,6 +3244,8 @@ function trBitWheel(cur, onPick, startQ = "") {
   q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const p = best || (trNorm(q.value) ? null : curP); if (p) done(p) } })
   bestBtn.onclick = () => { const p = best || curP; if (p) done(p) }
   document.getElementById("twBack").onclick = close
+  const fav = document.getElementById("twFav")
+  if (fav) fav.onclick = () => { close(); onFav() }
   filter()
   box.classList.remove("hidden")
   fit(); vv?.addEventListener("resize", fit); vv?.addEventListener("scroll", fit); addEventListener("resize", fit)
@@ -3216,11 +3253,184 @@ function trBitWheel(cur, onPick, startQ = "") {
   if (startQ || matchMedia("(pointer: fine)").matches) { q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length) }
 }
 
+// ── oblíbené díly (49): ★ u pole dílu → kolečko oblíbených dané kategorie; přidat / odebrat přímo tady ──
+let trFavParts = null
+async function trLoadFavParts(force = false) {
+  if (!tr.uid) return []
+  if (!force && trFavParts && trFavParts.uid === tr.uid && Date.now() - trFavParts.at < 60000) return trFavParts.list
+  try {
+    const { data, error } = await sb.from("fav_parts").select("id,category,name").order("created_at")
+    if (error) throw error
+    trFavParts = { uid: tr.uid, at: Date.now(), list: data || [] }
+  } catch (e) { if (!trFavParts) throw e }
+  return trFavParts.list
+}
+const trFavSort = (k) => (a, b) => k === "bit" ? (a.abbr || a.name).localeCompare(b.abbr || b.name, "en", { sensitivity: "base" })
+  : a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" })
+// vybraný díl do pole (Turbo / Operate = ratchet je v bitu, normální ratchet je zase zruší)
+function trFavApply(f, name) {
+  const input = f.querySelector("input"), k = f.dataset.k, bit = document.getElementById("nbBit")
+  const inBit = (n) => TW_SPECIAL.some(([x]) => x === n)
+  input.value = name
+  if (k === "bit" && inBit(name)) { const r = document.getElementById("nbRatchet"); if (r) r.value = "" }
+  if (k === "ratchet" && bit && inBit(bit.value.trim())) { bit.value = ""; bit.dispatchEvent(new Event("change")) }
+  input.dispatchEvent(new Event("change"))
+}
+// popisek výseče: bit = zkratka, jinak název (víc slov = dva řádky); písmo podle místa ve výseči
+function trFavLabel(p, k, x, y, arc, w, mid) {
+  const txt = k === "bit" ? (p.abbr || p.name) : p.name
+  const ws = txt.split(/\s+/), lines = k === "bit" || ws.length < 2 ? [txt] : [ws[0], ws.slice(1).join(" ")]
+  const wide = k === "bit" || k === "ratchet", ch = Math.max(...lines.map(l => l.length))
+  // text je vždy vodorovně: nahoře / dole ho omezuje oblouk, po stranách tloušťka prstence
+  const c = Math.cos(mid * Math.PI / 180), sn = Math.sin(mid * Math.PI / 180)
+  const W = 0.86 / Math.hypot(c / arc, sn / w), H = 0.8 / Math.hypot(sn / arc, c / w)
+  const hasSub = k === "bit" && p.abbr && p.abbr !== p.name
+  const fs = Math.max(7, Math.min(wide ? 15 : 14, W / (ch * (wide ? 0.8 : 0.56)), H / (lines.length * 1.15 + (hasSub ? 0.9 : 0))))
+  // bit: pod zkratkou celý název menším písmem, když se vejde
+  const sub = hasSub ? Math.min(fs * 0.72, W / (p.name.length * 0.54)) : 0
+  const two = sub >= 7.5
+  const y0 = y - (lines.length - 1) * fs * 0.55 + fs * 0.35 - (two ? sub * 0.6 : 0)
+  return `<text x="${x}" y="${y0.toFixed(1)}" class="${wide ? "" : "nm"}" style="font-size:${fs.toFixed(1)}px">${lines.map((l, i) =>
+    `<tspan x="${x}" dy="${i ? (fs * 1.1).toFixed(1) : 0}">${esc(l)}</tspan>`).join("")}${two
+    ? `<tspan x="${x}" dy="${(sub * 1.25).toFixed(1)}" class="fwSub" style="font-size:${sub.toFixed(1)}px">${esc(p.name)}</tspan>` : ""}</text>`
+}
+async function trFavWheel(f, onAll) {
+  const box = document.getElementById("trWheel")
+  const cats = f.dataset.cats.split(","), k = f.dataset.k, input = f.querySelector("input")
+  const title = f.querySelector("span").textContent.replace(/\s*\(.*\)$/, "")
+  let favs
+  try { favs = await trLoadFavParts() } catch (err) { return jAlert("Oblíbené díly se nepodařilo načíst: " + esc(err.message)) }
+  const byName = new Map(tr.parts.filter(p => cats.includes(p.category)).map(p => [p.name, p]))
+  const list = favs.filter(x => cats.includes(x.category)).map(x => byName.get(x.name) || { name: x.name, category: x.category }).sort(trFavSort(k))
+  const cur = trNorm(input.value), curP = [...byName.values()].find(p => [p.name, p.abbr, ...(p.aliases || [])].filter(Boolean).some(x => trNorm(x) === cur))
+  const curFav = curP && list.some(p => p.name === curP.name)
+  const n = list.length
+  const rings = n <= 8 ? [[62, 158]] : n <= 20 ? [[62, 108], [110, 158]] : [[62, 93], [95, 126], [128, 158]]
+  const mids = rings.map(([a, b]) => (a + b) / 2), sum = mids.reduce((a, b) => a + b, 0)
+  const raw = mids.map(m => n * m / sum), cnt = raw.map(Math.floor)
+  raw.map((v, i) => [v - cnt[i], i]).sort((a, b) => b[0] - a[0]).slice(0, n - cnt.reduce((a, b) => a + b, 0)).forEach(([, i]) => cnt[i]++)
+  let k0 = 0
+  const segs = rings.map(([r0, r1], ri) => {
+    const items = list.slice(k0, k0 += cnt[ri]), step = 360 / (items.length || 1), gap = (2.4 / r1) * 180 / Math.PI, rm = (r0 + r1) / 2
+    return items.map((p, i) => {
+      const mid = i * step, t = (mid - 90) * Math.PI / 180
+      const x = (TB_C + rm * Math.cos(t)).toFixed(1), y = TB_C + rm * Math.sin(t)
+      const arc = (step - gap) * Math.PI / 180 * (r0 + (r1 - r0) * 0.35)
+      return `<g class="tbK fwK ${curP && p.name === curP.name ? "on" : ""}" data-fav="${esc(p.name)}" tabindex="0" role="button" aria-label="${esc(p.name)}"
+          style="--c:${k === "bit" && TW_SPECIAL.some(([s]) => s === p.name) ? "#ffd84a" : TB_COL[rings.length === 1 ? 0 : ri]}"><title>${esc(p.name)}</title>
+        <path d="${tbSector(r0, r1, mid - step / 2 + gap / 2, mid + step / 2 - gap / 2)}"/>${trFavLabel(p, k, x, y, arc, r1 - r0, mid)}</g>`
+    }).join("")
+  }).join("")
+  box.innerHTML = `<div class="twSide"><div class="trTitle fwTitle">★ OBLÍBENÉ · ${esc(title)}</div>
+      <div class="tbCur">${curP ? esc(curP.name.toUpperCase()) : ""}</div>
+      ${onAll ? `<button class="twSpecial twNone" id="fwAll">VŠECHNY DÍLY<small>${k === "bit" ? "kolečko bitů" : k === "ratchet" ? "zuby a výška" : "celý seznam"}</small></button>` : ""}</div>
+    <div class="tbDial fwDial ${n ? "" : "empty"}"><svg viewBox="0 0 320 320">${segs || `<circle cx="160" cy="160" r="110" class="fwRing"/>`}</svg>
+      <button type="button" class="fwCenter" id="fwCenter">${n ? `<b>${curP ? esc(curP.name) : "VYBER"}</b><small>ZPĚT</small>`
+        : `<b>ZATÍM NIC</b><small>PŘIDEJ SI OBLÍBENÉ</small>`}</button></div>
+    <div class="twSide">
+      ${curP && !curFav ? `<button class="twSpecial" id="fwAddCur">☆ ${esc(curP.name.toUpperCase())}<small>přidat do oblíbených</small></button>` : ""}
+      <button class="qr-btn ${n ? "cancel" : "confirm"}" id="fwManage">${n ? "+ PŘIDAT / ODEBRAT" : "+ PŘIDAT DÍLY"}</button>
+      <button class="qr-btn cancel" id="fwBack">ZPĚT</button></div>`
+  const dial = box.querySelector(".fwDial"), center = document.getElementById("fwCenter")
+  const vv = window.visualViewport
+  const fit = () => {
+    const h = vv ? vv.height : innerHeight, port = innerHeight > innerWidth
+    dial.style.width = Math.max(150, Math.min(port ? h * 0.55 : h * 0.9, innerWidth * (port ? 0.94 : 0.62), 460)) + "px"
+  }
+  const onKey = (e) => {
+    if (e.key === "Escape") { e.stopImmediatePropagation(); e.preventDefault(); close() }
+    else if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".fwK")) { e.preventDefault(); pick(e.target.dataset.fav) }
+  }
+  const close = () => {
+    box.classList.add("hidden"); removeEventListener("resize", fit); document.removeEventListener("keydown", onKey, true)
+  }
+  const pick = (name) => { eatGhostClicks(); close(); trFavApply(f, name) }
+  const show = (name) => { if (n) center.querySelector("b").textContent = name || (curP ? curP.name : "VYBER") }
+  box.querySelectorAll("[data-fav]").forEach(g => {
+    g.onclick = () => pick(g.dataset.fav)
+    g.onmouseenter = g.onfocus = () => show(g.dataset.fav)
+    g.onmouseleave = g.onblur = () => show("")
+  })
+  center.onclick = () => n ? close() : (close(), trFavManage(f, onAll))
+  document.getElementById("fwBack").onclick = close
+  document.getElementById("fwManage").onclick = () => { close(); trFavManage(f, onAll) }
+  const all = document.getElementById("fwAll")
+  if (all) all.onclick = () => { close(); onAll() }
+  const addCur = document.getElementById("fwAddCur")
+  if (addCur) addCur.onclick = async () => {
+    addCur.disabled = true
+    try { await trFavToggle(curP, true) } catch (err) { addCur.disabled = false; return jAlert(esc(err.message)) }
+    close(); trFavWheel(f, onAll)
+  }
+  box.classList.remove("hidden")
+  fit(); addEventListener("resize", fit)
+  document.addEventListener("keydown", onKey, true)
+}
+async function trFavToggle(p, on) {
+  const list = await trLoadFavParts()
+  if (on) {
+    const { data, error } = await sb.from("fav_parts").insert({ category: p.category, name: p.name }).select("id,category,name").single()
+    if (error) throw error
+    list.push(data)
+  } else {
+    const row = list.find(x => x.category === p.category && x.name === p.name)
+    if (!row) return
+    const { error } = await sb.from("fav_parts").delete().eq("id", row.id)
+    if (error) throw error
+    list.splice(list.indexOf(row), 1)
+  }
+}
+// přidat / odebrat oblíbené: celý seznam dílů kategorie s hvězdičkami a hledáním
+async function trFavManage(f, onAll) {
+  const box = document.getElementById("trWheel")
+  const cats = f.dataset.cats.split(","), k = f.dataset.k
+  const title = f.querySelector("span").textContent.replace(/\s*\(.*\)$/, "")
+  let favs
+  try { favs = await trLoadFavParts() } catch (err) { return jAlert(esc(err.message)) }
+  const parts = tr.parts.filter(p => cats.includes(p.category)).sort(trFavSort(k))
+  const isFav = (p) => favs.some(x => x.category === p.category && x.name === p.name)
+  box.innerHTML = `<div class="fmBox">
+      <div class="trTitle fwTitle">★ OBLÍBENÉ · ${esc(title)}</div>
+      <div class="trSub">Klepnutím přidáš nebo odebereš. Oblíbené pak vybíráš na kolečku přes ★.</div>
+      <label class="fmSearch">${TB_LENS}<input class="fmQ" type="search" placeholder="hledat díl" autocomplete="off" autocapitalize="off"
+        autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Hledat díl"></label>
+      <div class="fmList" role="group" aria-label="Díly"></div>
+      <div class="trBtns"><button class="qr-btn confirm" id="fmDone">HOTOVO</button></div></div>`
+  const listEl = box.querySelector(".fmList"), q = box.querySelector(".fmQ")
+  const keys = (p) => [p.name, p.abbr, ...(p.aliases || [])].filter(Boolean).map(trNorm)
+  const draw = () => {
+    const t = trNorm(q.value)
+    const hits = parts.filter(p => !t || keys(p).some(x => x.includes(t)))
+    listEl.innerHTML = hits.length ? hits.map(p => `<button type="button" class="fmRow ${isFav(p) ? "on" : ""}" data-p="${esc(p.name)}" aria-pressed="${isFav(p)}">
+        <i aria-hidden="true">${isFav(p) ? "★" : "☆"}</i><span>${esc(p.name)}</span>${p.abbr && k === "bit" ? `<small>${esc(p.abbr)}</small>` : ""}</button>`).join("")
+      : `<div class="nbNone">Žádný díl – zkus jiný název</div>`
+  }
+  const close = () => { box.classList.add("hidden"); document.removeEventListener("keydown", onKey, true) }
+  const onKey = (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); e.preventDefault(); close(); trFavWheel(f, onAll) } }
+  listEl.addEventListener("click", async (e) => {
+    const b = e.target.closest(".fmRow")
+    if (!b || b.disabled) return
+    const p = parts.find(x => x.name === b.dataset.p)
+    b.disabled = true
+    try { await trFavToggle(p, !isFav(p)) } catch (err) { b.disabled = false; return jAlert(esc(err.message)) }
+    favs = await trLoadFavParts()
+    b.disabled = false; b.classList.toggle("on", isFav(p)); b.setAttribute("aria-pressed", isFav(p))
+    b.querySelector("i").textContent = isFav(p) ? "★" : "☆"
+  })
+  q.addEventListener("input", draw)
+  document.getElementById("fmDone").onclick = () => { close(); trFavWheel(f, onAll) }
+  draw()
+  box.classList.remove("hidden")
+  document.addEventListener("keydown", onKey, true)
+}
+
 // našeptávač dílů (vlastní seznam – <datalist> na mobilu nefunguje spolehlivě)
 const trNorm = (x) => String(x ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\s-]+/g, "")
 function trSuggest(f) {
   const input = f.querySelector("input"), list = f.querySelector(".nbSug"), drop = f.querySelector(".nbDrop")
   const cats = f.dataset.cats.split(",")
+  const favBtn = f.querySelector(".nbFav")
+  const bindFav = (all) => { if (favBtn) favBtn.onclick = () => trFavWheel(f, all) }
   if (f.dataset.k === "ratchet") {                 // ratchet se vybírá na kolečku
     const bit = document.getElementById("nbBit")
     input.readOnly = true; input.setAttribute("inputmode", "none")
@@ -3230,8 +3440,8 @@ function trSuggest(f) {
       if (v.bit) bit.value = v.bit
       else if (!v.none && TW_SPECIAL.some(([n]) => n === bit.value.trim())) bit.value = ""   // normální ratchet → pryč s Turbo / Operate
       hint()
-    })
-    input.addEventListener("click", open); drop.onclick = open
+    }, favBtn ? () => trFavWheel(f, open) : null)
+    input.addEventListener("click", open); drop.onclick = open; bindFav(open)
     bit.addEventListener("change", hint); hint()
     return
   }
@@ -3243,15 +3453,16 @@ function trSuggest(f) {
         input.value = name
         if (special) { const r = document.getElementById("nbRatchet"); if (r) r.value = "" }   // Turbo / Operate = ratchet v bitu
         input.dispatchEvent(new Event("change"))
-      }, q)
+      }, q, favBtn ? () => trFavWheel(f, () => open()) : null)
     }
-    input.addEventListener("click", () => open()); drop.onclick = () => open()
+    input.addEventListener("click", () => open()); drop.onclick = () => open(); bindFav(() => open())
     input.addEventListener("keydown", e => {
       if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") { e.preventDefault(); open() }
       else if (e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); open(e.key) }
     })
     return
   }
+  bindFav(() => setTimeout(() => input.focus(), 50))
   const items = tr.parts.filter(p => cats.includes(p.category)).sort((a, b) => a.name.localeCompare(b.name, "cs"))
   const keys = (p) => [p.name, p.abbr, ...(p.aliases || [])].filter(Boolean).map(trNorm)
   const hide = () => list.classList.add("hidden")
@@ -3294,7 +3505,8 @@ async function trNewBey(slot, i, preset) {
   }
   const fld = (k, label, cats, hide, cls = "") => `<div class="nbF ${cls}" ${hide ? "hidden" : ""} data-k="${k}" data-cats="${cats.join(",")}">
       <span>${label}</span>
-      <div class="nbIn"><input id="${ids[k]}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
+      <div class="nbIn ${tr.uid ? "fav" : ""}"><input id="${ids[k]}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
+        ${tr.uid ? `<button type="button" class="nbFav" aria-label="Oblíbené díly – ${label}" title="Oblíbené">★</button>` : ""}
         <button type="button" class="nbDrop" tabindex="-1" aria-label="Seznam dílů">▾</button></div>
       <div class="nbSug hidden"></div></div>`
   // úprava existujícího beye (podržení slotu): díly předvyplněné

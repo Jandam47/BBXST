@@ -412,6 +412,18 @@ a.li:hover { background: var(--panel-2); }
 .fav-acts { display: flex; gap: 6px; flex: none; }
 .fav-acts .nicon { width: 18px; height: 18px; }
 .fav-deck-list { margin: 6px 0 2px; padding-left: 20px; color: var(--muted); font-size: 14px; }
+.fav-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.fav-chips .chip { font-size: 14px; color: var(--text); }
+.fp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 10px; max-height: 52vh; overflow: auto;
+  overscroll-behavior: contain; padding: 2px; }
+.fp-it { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 9px 10px; text-align: left; cursor: pointer; font: inherit;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--text); }
+.fp-it .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-star { color: rgba(var(--bolt-rgb),.5); font-size: 17px; line-height: 1; }
+.fp-it.on { border-color: var(--bolt); background: rgba(var(--bolt-rgb),.08); }
+.fp-it.on .fp-star { color: var(--bolt); text-shadow: 0 0 8px rgba(var(--bolt-rgb),.6); }
+.fp-it:focus-visible { outline: 2px solid var(--bolt); outline-offset: 2px; }
+.fp-it:disabled { opacity: .55; }
 .fav-pick { display: grid; gap: 6px; margin-top: 8px; max-height: 46vh; overflow: auto; }
 .fav-pick-it { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; text-align: left; cursor: pointer;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--text); font: inherit; }

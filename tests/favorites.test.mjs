@@ -70,6 +70,26 @@ await as(A, 'delete from fav_builds where id = $1', [b4.id])
 assert.equal((await as(A, 'select count(*)::int c from fav_decks where id = $1', [d2.id]))[0].c, 0)
 step('decky: název, bez opakování, jen vlastní buildy, mazání buildu')
 
+// ── oblíbené díly (49) ──
+const fp = (u, category, name) => as(u, 'insert into fav_parts (category, name) values ($1, $2) returning id, category, name', [category, name])
+const [p1] = await fp(A, 'bit', 'flat')
+assert.equal(p1.name, 'Flat', 'oficiální název')
+await fp(A, 'ratchet', '3-60'); await fp(A, 'blade', 'Dran Sword')
+const [pm] = await fp(A, 'main_blade', 'Arc')
+assert.equal(pm.category, 'main_blade')
+await fails(A, 'insert into fav_parts (category, name) values ($1, $2)', ['bit', 'FLAT'], /už máš/)
+await fails(A, 'insert into fav_parts (category, name) values ($1, $2)', ['bit', 'Nesmysl'], /není/)
+await fails(A, 'insert into fav_parts (category, name) values ($1, $2)', ['kolo', 'Flat'], /Neznámý/)
+await fails(H, 'insert into fav_parts (category, name) values ($1, $2)', ['bit', 'Flat'])
+await fp(B, 'bit', 'Flat')                                                       // jiný hráč může mít stejný
+assert.equal((await as(B, 'select count(*)::int c from fav_parts'))[0].c, 1, 'B vidí jen svoje')
+const [stolen] = await as(B, 'insert into fav_parts (user_id, category, name) values ($1, $2, $3) returning user_id', [A.id, 'bit', 'Ball'])
+  .catch(e => [{ err: e.message }])
+assert.ok(stolen.err || stolen.user_id === B.id, 'cizí user_id neprojde')
+await as(A, 'delete from fav_parts where id = $1', [p1.id])
+assert.equal((await as(A, "select count(*)::int c from fav_parts where category = 'bit'"))[0].c, 0)
+step('oblíbené díly: normalizace, duplicity, jen vlastní, ne host')
+
 // ── limity a smazání účtu ──
 await db.query(`insert into fav_builds (user_id, bey) select $1, jsonb_build_object('type','bx','blade','Dran Sword','ratchet', r, 'bit','Flat')
   from (select name r from bey_parts where category = 'ratchet' and name <> '3-80' limit 58) x`, [A.id])
