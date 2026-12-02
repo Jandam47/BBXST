@@ -4124,9 +4124,9 @@ console.log(
 if ('serviceWorker' in navigator)
   navigator.serviceWorker.register('./sw.js');
   </script>
-  <script type="module">
-import { installErrorLog } from './js/errlog.js'
-installErrorLog(typeof sb !== 'undefined' ? sb : null, 'bbxst')
+  <script>
+// diag.js zvlášť – zablokovaný soubor (firemní síť) nesmí shodit BBXST
+import('./js/diag.js').then(m => m.installErrorLog(typeof sb !== 'undefined' ? sb : null, 'bbxst')).catch(() => {})
   </script>
   <script>
 // instalace BBXST na plochu – jen po příchodu z profilu BBXU (bbxst.html?install=1), jinak se nic neukáže

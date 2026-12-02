@@ -306,8 +306,8 @@ Komunikuj **česky**, celé UI je česky.
 - **E-maily přihlašování**: Supabase Auth posílá přes vlastní SMTP (Resend, `smtp.resend.com:465`, odesílatel `noreply@bbxu.cz`,
   doména ověřená DNS záznamy u WEDOSu; limit Resend free 100/den). České šablony v `supabase/email/` (confirm, reset,
   email-change = i převod hosta na účet) – Adam je vkládá ručně do Authentication → Emails → Templates.
-- **Chyby z telefonů** (21, `js/errlog.js`): `installErrorLog(sb, app)` v app.js i bbxst.html (module skript na konci,
-  sahá na globální `sb`) chytá `error` / `unhandledrejection`, router posílá i nenačtené stránky (`logError`). RPC
+- **Chyby z telefonů** (21, `js/diag.js` – dřív errlog.js, Zscaler v práci blokoval název → 403 a celá aplikace stála): `installErrorLog(sb, app)`
+  se načítá **dynamickým importem** v app.js i bbxst.html (zablokovaný soubor nesmí shodit aplikaci; v BBXST skript na konci, sahá na globální `sb`) chytá `error` / `unhandledrejection`, router posílá i nenačtené stránky (`logError`). RPC
   `log_client_error` (i anon, stejná chyba = `count`+1, max 60 nových / 10 min), admini 3+ v profilu „Chyby z telefonů“
   (`js/admin.js` → `client_error_list`, `client_error_resolve`). Síťové chyby a kamera se ignorují.
 - **Záloha** (21): hlavní admin v profilu „Záloha dat“ → `export_backup()` = JSON všech veřejných tabulek kromě

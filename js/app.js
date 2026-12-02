@@ -15,7 +15,8 @@ import * as Feedback from './views/feedback.js'
 import { watchUnread } from './unread.js'
 import { watchOnline } from './online.js'
 import { syncPush } from './push.js'
-import { installErrorLog, logError } from './errlog.js'
+// diag.js se načítá zvlášť (dynamic import): když ho firemní síť zablokuje, aplikace poběží dál
+let logError = () => {}
 import * as Meta from './views/meta.js'
 import * as Auth from './views/auth.js'
 import * as Communities from './views/communities.js'
@@ -216,7 +217,7 @@ async function boot() {
       </div>`)
     return
   }
-  installErrorLog(sb, 'bbxu')
+  import('./diag.js').then(m => { logError = m.logError; m.installErrorLog(sb, 'bbxu') }).catch(() => {})
   document.title = `${cfg.appName} – ${cfg.appSub}`
   const isRecovery = location.hash.includes('type=recovery')
   // chyba z přihlášení přes Discord (vrací ji Supabase v adrese)
