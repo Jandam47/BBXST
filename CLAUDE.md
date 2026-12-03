@@ -81,7 +81,7 @@ Komunikuj **česky**, celé UI je česky.
   (vnitřní → vnější, počet podle obvodu; Turbo / Operate žlutě), uprostřed hledání (zkratka → název → slovo → alias), nevyhovující zhasnou, Enter /
   tlačítko uprostřed vezme nejlepší shodu, písmeno na poli bitu otevře kolečko s hledáním. Tip na zkratky nahoře.
 - `js/config.js` – **obsahuje Adamovy živé klíče Supabase. Nikdy ho neměň ani nepřepisuj.**
-- `supabase/schema.sql`, `02-parts.sql`, `03-live-score.sql`, `04-security-hardening.sql`, `05-judge-handover.sql`, `06-formats-stats.sql`, `07-parts-update.sql`, `08-judge-per-match.sql`, `09-pause.sql`, `10-fashion.sql`, `11-finishes.sql`, `12-rated.sql`, `13-communities.sql`, `14-training-extras.sql`, `15-training-bots.sql`, `16-training-reset.sql`, `17-chat-bazar.sql`, `18-chat-tournament-state.sql`, `19-account-reports.sql`, `20-push.sql`, `21-checkin-errors-backup.sql`, `22-leagues.sql`, `23-meetings.sql`, `24-judge-count.sql`, `25-reg-check.sql`, `26-judge-scan.sql`, `27-live.sql`, `28-cashier.sql`, `29-polls-feedback.sql`, `30-seen-sync.sql`, `31-community-standings.sql`, `32-parts-shatter-horus.sql`, `33-parts-hasbro-2026-11.sql`, `34-privacy-admin.sql`, `35-favorites.sql`, `36-stats.sql`, `37-tournament-stats.sql`, `38-regions.sql`, `39-training-delete.sql`, `40-training-judge.sql`, `41-training-lineup-save.sql`, `42-training-tourney-default.sql`, `43-training-challenge-actions.sql`, `44-training-no-ratchet.sql`, `45-banned-words.sql`, `46-live-video.sql`, `47-ripper.sql`, `48-reg-close.sql`, `49-fav-parts.sql`, `50-training-autoexit.sql`, `51-training-launch.sql`, `52-hardening.sql`, `53-rate-limits.sql` – databáze (spuštěné v produkci, nové soubory
+- `supabase/schema.sql`, `02-parts.sql`, `03-live-score.sql`, `04-security-hardening.sql`, `05-judge-handover.sql`, `06-formats-stats.sql`, `07-parts-update.sql`, `08-judge-per-match.sql`, `09-pause.sql`, `10-fashion.sql`, `11-finishes.sql`, `12-rated.sql`, `13-communities.sql`, `14-training-extras.sql`, `15-training-bots.sql`, `16-training-reset.sql`, `17-chat-bazar.sql`, `18-chat-tournament-state.sql`, `19-account-reports.sql`, `20-push.sql`, `21-checkin-errors-backup.sql`, `22-leagues.sql`, `23-meetings.sql`, `24-judge-count.sql`, `25-reg-check.sql`, `26-judge-scan.sql`, `27-live.sql`, `28-cashier.sql`, `29-polls-feedback.sql`, `30-seen-sync.sql`, `31-community-standings.sql`, `32-parts-shatter-horus.sql`, `33-parts-hasbro-2026-11.sql`, `34-privacy-admin.sql`, `35-favorites.sql`, `36-stats.sql`, `37-tournament-stats.sql`, `38-regions.sql`, `39-training-delete.sql`, `40-training-judge.sql`, `41-training-lineup-save.sql`, `42-training-tourney-default.sql`, `43-training-challenge-actions.sql`, `44-training-no-ratchet.sql`, `45-banned-words.sql`, `46-live-video.sql`, `47-ripper.sql`, `48-reg-close.sql`, `49-fav-parts.sql`, `50-training-autoexit.sql`, `51-training-launch.sql`, `52-hardening.sql`, `53-rate-limits.sql`, `54-trumfy.sql` – databáze (spuštěné v produkci, nové soubory
   spouští Adam). Živé skóre: BBXST v judge módu posílá po každém bodu `live_score` → `matches.live_p1/p2`
   (TV rozpis, vstupenka, seznamy); trigger `bbx_clear_live` ho maže po uložení hry.
   Rozehraná hra: BBXST posílá s `live_score` i `p_state` → `matches.live_state` (souboje v orientaci p1/p2,
@@ -202,7 +202,7 @@ Komunikuj **česky**, celé UI je česky.
   ≥ 14 000 RPM, tajný „???“ dokud ho nikdo nemá – `secret` v `js/stats.js`), jen skončené Rippery, hráči s účtem; `bbx_stat_values_all`
   = turnaje + Ripper (s filtrem ligy jen turnaje), `stats_ladder`, `player_stat_ranks`, `stat_seasons` předefinované v 47.
 - **Záložka Hráči** (`openPlayersWheel` v players.js, app.js): kolečko nad stránkou Standings (`#/players`, rating) ·
-  Komunity · Ligy · Trénink (jen člen komunity, `player_communities` s cache 2 min; víc komunit = podvýběr) →
+  Komunity · Ligy · Stats ladder · Trumfy · Trénink (jen člen komunity, `player_communities` s cache 2 min; víc komunit = podvýběr) →
   `#/c/<id>/standings` (`renderStandings` v communities.js, RPC `community_standings(komunita, od)` z 31: jen souboje
   z tréninků komunity, jen účty bez botů, vidí aktivní členové a admin 3+; období vše / 90 / 30 dní, řazení výhry /
   úspěšnost / body na klientovi). Horní přepínač Hráči | Komunity | Ligy (`peopleTabs`) už není.
@@ -279,6 +279,16 @@ Komunikuj **česky**, celé UI je česky.
   v admin.js, `#/me?s=limits`), `admin_counts.limits` do odznaku a pruhu. V testovací DB jsou limity vypnuté (`alter database bbx set
   bbx.rate_off = on` v reset_db.sh), `tests/rate.test.mjs` si je zapne. Zrušený bazar: `bazar_save` / `_comment` / `_set_status` /
   `_delete` už nejdou volat (testy vkládají staré inzeráty přímo).
+- **Trumfy** (54, `js/views/trumfy.js`, `#/trumfy`, `#/trumfy/<id>`, výseč v kolečku Hráči): karetní hra (kvarteto) pro 2 hráče s účtem,
+  každý na svém telefonu. `trump_cards` (30 beyů z krabic BX / UX, čte každý): útok / obrana / výdrž = součet blade + ratchet + bit,
+  dash a odolnost (burst) z bitu, váha = součet dílů, typ podle bitu; staty Takara Tomy (Mall of Toys „Check Stats“, sporné 4-60 a
+  Phoenix Wing podle textu krabic na Otakumartu). `trump_games` (balíčky `deck1/deck2`, `pot` = bank, `turn`, `round`, `last` = poslední
+  kolo, `winner` 0 = remíza, `ended` cards/resign/rounds, `next` = odveta) – klientům nečitelná, jen RPC: `trump_create` (jedna čekající hra
+  na hráče, limit 6 / min přes `bbx_rate_stmt`), `trump_join` (rozdá 15 + 15, náhodně kdo začíná, push zakladateli), `trump_play(hra, stat,
+  kolo)` (kolo = ochrana proti dvojímu odeslání; vyšší bere obě karty + bank pod balíček a hraje dál, shoda = do banku, konec bez karet
+  nebo po 150 kolech podle počtu), `trump_leave` (čekající zruší, rozehranou vzdá), `trump_rematch` (nová rozdaná hra, druhý se přepne přes
+  `next`), `trump_state` (vrchní karta jen moje), `trump_lobby` (moje hry, čekající hry ostatních, bilance). UI: QR + odkaz na čekající hru,
+  karta s pruhy (klepnutí na parametr = tah), odhalení kola `.tf-reveal`, polling 1,5 s / 4 s.
 - **Zakázaná slova** (45): `banned_words` (word, `exact` = jen celé slovo; jinak i uvnitř slova), spravuje jen hlavní admin
   (⚙ → Správa → Zakázaná slova, `wordsSheet` v profile.js: přidat / odebrat / vyzkoušet – `banned_word_list` / `_set` / `_test`).
   Porovnání přes `bbx_norm_word` (malá písmena, bez diakritiky, leet 0→o 1→i 3→e 4→a 5→s 7→t @→a $→s, zdvojená písmena = jedno).
@@ -325,7 +335,7 @@ Komunikuj **česky**, celé UI je česky.
 - **Záloha** (21): hlavní admin v profilu „Záloha dat“ → `export_backup()` = JSON všech veřejných tabulek kromě
   `bbx_settings`, `push_*`, `client_errors` (bez e-mailů a fotek); čas v `bbx_settings.last_backup`, `backup_status()`.
   Po 14 dnech (`backupDue`) banner na hlavní stránce.
-- **Nápověda** `#/help` (`js/views/help.js`, `?k=<sekce>` otevře sekci; sekce start, reg, play, points, standings, stats, league, judge, live, org, training, fashion, ripper, chat, notify, account; sekce stats se skládá ze `STATS` v js/stats.js – tajný stat jen jako „???“, Stats ladder má „?“ → `#/help?k=stats`; nahoře hledání #help-q – bez diakritiky, všechna slova, skryje sekce bez shody, otevře a zvýrazní <mark>): tlačítko „?“ na hlavní stránce, „Jak na to“ v profilu. Při nové funkci pro uživatele doplň i nápovědu.
+- **Nápověda** `#/help` (`js/views/help.js`, `?k=<sekce>` otevře sekci; sekce start, reg, play, points, standings, stats, league, judge, live, org, training, fashion, ripper, trumfy, chat, notify, account; sekce stats se skládá ze `STATS` v js/stats.js – tajný stat jen jako „???“, Stats ladder má „?“ → `#/help?k=stats`; nahoře hledání #help-q – bez diakritiky, všechna slova, skryje sekce bez shody, otevře a zvýrazní <mark>): tlačítko „?“ na hlavní stránce, „Jak na to“ v profilu. Při nové funkci pro uživatele doplň i nápovědu.
 - **Nastavení v profilu** (`openSettingsWheel` v profile.js): ozubené kolečko `.prof-gear` vpravo u jména (jen vlastní profil
   s účtem) → kolečko **Profil** (Upravit, Heslo, Sdílet = QR + odkaz `#/p/<id>`, Soukromí, Odhlásit, Smazání účtu → Smazat natrvalo →
   potvrzení nickem) · **Vstupenka** (jen když je hráč aktivně v turnaji registration/swiss/topcut; víc turnajů = podvýběr; QR přes
@@ -504,10 +514,11 @@ Potřebují lokální PostgreSQL 16, Node a pro UI Python Playwright + Chrome a 
 - `node tests/account.test.mjs` – nahlášení a smazání účtu; `node tests/push.test.mjs` – odběry a push události (outbox).
 - `node tests/regclose.test.mjs` – uzávěrka registrace (48): odpočet, zamčení, odemčení, práva.
 - `node tests/rate.test.mjs` – limity opakovaných akcí (53): chat, přihlášky (30 s, 10 denně, reset), obecné limity, zavřený bazar.
+- `node tests/trumfy.test.mjs` – Trumfy (54): karty, připojení, tahy, tajné balíčky, konec, odveta, vzdání, limit.
 - `node tests/ripper.test.mjs` – Ripper v DB: přihlášky, fronta, odpaly / warningy, převzetí arény, vyhlášení (best / sum), Ripper stats (47).
 - `node tests/community.test.mjs` – komunity a komunitní trénink v DB (schválení, členové, trénink, výzvy, souboje, meta, standings 31, auto exit 50, odpaly 51).
 - `tests/ui-up.sh && python3 tests/ui_smoke.py && python3 tests/bbxst_judge.py && python3 tests/test_tools.py` – proklik v Chrome
-  (`tests/judge_handover.py`, `tests/formats_stats.py`, `tests/arenas_status.py`, `tests/fashion_ui.py`, `tests/community_ui.py`, `tests/bbxst_training.py`, `tests/training_bot_ui.py`, `tests/chat_ui.py`, `tests/komunikace_ui.py`, `tests/players_wheel_ui.py`, `tests/extras_ui.py`, `tests/checkin_ui.py`, `tests/leagues_ui.py`, `tests/install_ui.py`, `tests/create_wheel_ui.py`, `tests/tv_modes_ui.py`, `tests/points_hist_ui.py`, `tests/ratchet_wheel_ui.py`, `tests/live_ui.py` a `tests/cashier_ui.py`, `tests/profile_gear_ui.py`, `tests/favorites_ui.py`, `tests/stats_ui.py`, `tests/challenge_ui.py`, `tests/live_video_ui.py`, `tests/tv_custom_ui.py`, `tests/ripper_ui.py` (Ripper + BBXST s mock Battle Passem), `tests/regclose_ui.py`, `tests/online_ui.py`, `tests/fav_parts_ui.py`, `tests/autoexit_ui.py`, `tests/bp_record_ui.py` (mock Battle Pass), `tests/limits_ui.py` každý zvlášť po čerstvém `ui-up.sh`: převzetí judge;
+  (`tests/judge_handover.py`, `tests/formats_stats.py`, `tests/arenas_status.py`, `tests/fashion_ui.py`, `tests/community_ui.py`, `tests/bbxst_training.py`, `tests/training_bot_ui.py`, `tests/chat_ui.py`, `tests/komunikace_ui.py`, `tests/players_wheel_ui.py`, `tests/extras_ui.py`, `tests/checkin_ui.py`, `tests/leagues_ui.py`, `tests/install_ui.py`, `tests/create_wheel_ui.py`, `tests/tv_modes_ui.py`, `tests/points_hist_ui.py`, `tests/ratchet_wheel_ui.py`, `tests/live_ui.py` a `tests/cashier_ui.py`, `tests/profile_gear_ui.py`, `tests/favorites_ui.py`, `tests/stats_ui.py`, `tests/challenge_ui.py`, `tests/live_video_ui.py`, `tests/tv_custom_ui.py`, `tests/ripper_ui.py` (Ripper + BBXST s mock Battle Passem), `tests/regclose_ui.py`, `tests/online_ui.py`, `tests/fav_parts_ui.py`, `tests/autoexit_ui.py`, `tests/bp_record_ui.py` (mock Battle Pass), `tests/limits_ui.py`, `tests/trumfy_ui.py` každý zvlášť po čerstvém `ui-up.sh`: převzetí judge;
   deathmatch přes testovací nástroje až po finále, vyhodnocení, meta, profil)
   (poslední: zkušební turnaj 16 hráčů přes testovací nástroje až po ukončení).
 Když měníš SQL, přidej nový soubor i do `tests/reset_db.sh`. Po změně logiky nebo DB pusť testy.

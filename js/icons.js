@@ -88,6 +88,9 @@ export const ICONS = {
   // ripper: rotace + blesk (síla odpalu)
   ripper: svg(`<path class="i2" d="M4.6 9.2A8 8 0 0 1 17.8 5.6M19.4 14.8A8 8 0 0 1 6.2 18.4"/><path class="i2" d="m17.8 2.8.1 2.9-2.9.1M6.2 21.2l-.1-2.9 2.9-.1"/>
     <path class="i1" d="M13 4.5 8.5 12.6h3.7L10.8 19.5l4.9-8.6h-3.8z"/>`),
+  // trumfy: dvě karty přes sebe
+  cards: svg(`<rect class="i1" x="8.5" y="4" width="11" height="15.5" rx="1.5" transform="rotate(8 14 11.8)"/><rect class="i2" x="4.5" y="5" width="11" height="15.5" rx="1.5" transform="rotate(-8 10 12.8)"/>
+    <path class="i2" d="m10 10.2 1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.3 1.3.4-2.6-1.9-1.8 2.6-.4z"/>`),
   tv: svg(`<rect class="i1" x="3" y="6" width="18" height="12" rx="1.5"/><path class="i2" d="m8.5 2.8 3.5 3.2 3.5-3.2M8 21h8"/>`),
 }
 

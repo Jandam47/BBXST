@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-//  Hráči – kolečko na záložce (Standings · Komunity · Ligy · Trénink = standings komunitního
+//  Hráči – kolečko na záložce (Standings · Komunity · Ligy · Stats · Trumfy · Trénink = standings komunitního
 //  tréninku, jen pro členy komunity) a Standings = seznam účtů podle ratingu s filtrem kraje
 // ════════════════════════════════════════════════════════════════
 import { rpc, state, isLoggedIn } from '../supa.js'
@@ -26,6 +26,7 @@ export async function openPlayersWheel() {
     { label: 'Komunity', icon: 'users', color: 'var(--magenta)', go: '#/communities' },
     { label: 'Ligy', icon: 'trophy', color: 'var(--bolt)', go: '#/leagues' },
     { label: 'Stats ladder', short: 'Stats', icon: 'star', color: '#ff8a3d', go: '#/stats' },
+    { label: 'Trumfy – karetní hra', short: 'Trumfy', icon: 'cards', color: '#b18cff', go: '#/trumfy' },
   ]
   if (comms.length === 1) items.push({ label: 'Trénink – standings', short: 'Trénink', icon: 'scale', color: '#00ffaa', go: `#/c/${comms[0].id}/standings` })
   else if (comms.length > 1) items.push({ label: 'Trénink – standings', short: 'Trénink', icon: 'scale', color: '#00ffaa',

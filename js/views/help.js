@@ -170,6 +170,16 @@ const S = [
       <li>V akci záložka <b>Arény</b> ukazuje, kdo u které arény pálí, frontu a průběžné pořadí; TV totéž na velké obrazovce. Organizátor pak v Řízení <b>vyhlásí best rippera</b>.</li>
       <li>Ze skončených Ripperů se počítají Stats: <b>Iron arms</b> (nejsilnější odpal), <b>Gentle</b> (nejslabší clean odpal) a jeden tajný.</li>
     </ul>`],
+  ['trumfy', 'Trumfy – karetní hra', html`
+    <p>Trumfy (kvarteto) s beyblady pro dva hráče, každý na svém telefonu. Najdeš je v záložce <b>Hráči → Trumfy</b>. Hrát můžou hráči s účtem.</p>
+    <ul>
+      <li><b>Nová hra</b> ukáže QR kód a odkaz – soupeř ho naskenuje nebo otevře a klepne na <b>Hrát</b>. Čekající hry ostatních vidíš v Trumfech pod „Můžeš se přidat“.</li>
+      <li>Ve hře je 30 karet beyů z krabic (BX a UX). Každý dostane 15 a vidí jen svou vrchní kartu.</li>
+      <li>Kdo je na tahu, klepne na parametr: <b>útok, obrana, výdrž, dash, odolnost</b> (proti burstu) nebo <b>váha</b>. Vyšší hodnota bere obě karty pod svůj balíček a vybírá dál.</li>
+      <li>Při shodě jdou karty do <b>banku</b> a bere je vítěz dalšího kola.</li>
+      <li>Vyhraje, kdo soupeři sebere všechny karty. Po 150 kolech rozhodne počet karet. <b>Vzdát</b> = vyhrává soupeř. Po konci jde hned zahrát <b>odvetu</b>.</li>
+      <li>Staty jsou oficiální hodnoty Takara Tomy: útok, obrana a výdrž jsou součet blade, ratchetu a bitu, dash a odolnost jsou z bitu, váha je součet dílů. Typ karty (barva) určuje bit.</li>
+    </ul>`],
   ['chat', 'Komunikace: chat, ankety, dotazy', html`
     <ul>
       <li>Záložka <b>Komunikace</b> dole otevře kolečko: Chat, Ankety, Nápověda a Dotazy a připomínky. Žluté číslo na záložce i na výseči ukazuje, kde je něco nového: nepřečtené místnosti v chatu, ankety, ve kterých jsi ještě nehlasoval, a nová odpověď na tvůj dotaz. Co si přečteš, zhasne na všech zařízeních, kde jsi přihlášený.</li>

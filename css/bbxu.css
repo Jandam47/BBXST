@@ -1935,6 +1935,100 @@ html[data-theme=mono] .seg .on, html[data-theme=mono] .seg button.on { outline: 
 .theme-sw.mono i { box-shadow: none; }
 .theme-opt b { display: block; }
 
+/* ── Trumfy (54) ─────────────────────────────────────────── */
+.tf-hero { margin-bottom: 6px; }
+.tf-hero .btn.primary { margin-top: 4px; }
+.tf-bilance { margin: 8px 0 0; }
+.tf-list { list-style: none; padding: 0; margin: 0; }
+.tf-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; margin-bottom: 6px;
+  background: var(--panel); border: 1px solid var(--line-soft); }
+.tf-list li a { flex: 1; color: inherit; text-decoration: none; }
+.tf-badge { background: var(--bolt); color: var(--bolt-ink); font-weight: 700; font-size: 12px; padding: 2px 8px; white-space: nowrap; }
+.tf-res { font-weight: 700; font-size: 13px; }
+.tf-res.w { color: var(--ok); } .tf-res.l { color: var(--red); } .tf-res.d { color: var(--muted); }
+.tf-rules { margin: 16px 0 10px; }
+.tf-rules summary { cursor: pointer; color: var(--cyan); }
+.tf-rules ul { padding-left: 18px; margin: 8px 0; }
+
+.tf-card { --tc: var(--cyan); position: relative; max-width: 380px; margin: 10px auto; padding-bottom: 6px;
+  background: linear-gradient(165deg, var(--panel-2), var(--ink-2) 70%);
+  border: 1px solid color-mix(in srgb, var(--tc) 70%, transparent);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }
+.tf-card.t-attack { --tc: var(--magenta); }
+.tf-card.t-defense { --tc: var(--cyan); }
+.tf-card.t-stamina { --tc: var(--ok); }
+.tf-card.t-balance { --tc: var(--bolt); }
+.tf-card.play { border-color: var(--bolt); box-shadow: inset 0 0 0 1px var(--bolt), 0 0 18px rgba(var(--bolt-rgb), .25); }
+.tf-ch { display: flex; justify-content: space-between; gap: 8px; padding: 5px 24px 5px 12px; background: var(--tc); color: var(--ink);
+  font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: .06em; }
+.tf-name { font-family: var(--display); font-size: clamp(22px, 7vw, 30px); line-height: 1.05; margin: 10px 12px 0; color: var(--text);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--tc) 55%, transparent); }
+.tf-combo { margin: 3px 12px 8px; color: var(--muted); font-size: 14px; }
+.tf-stats { list-style: none; margin: 0; padding: 0 8px; }
+.tf-row { display: grid; grid-template-columns: 76px 1fr 64px; align-items: center; gap: 10px; width: 100%; min-height: 44px;
+  padding: 6px 6px; border: 0; border-top: 1px solid var(--line-soft); background: none; color: inherit; font: inherit; text-align: left; }
+button.tf-row { cursor: pointer; }
+button.tf-row:hover, button.tf-row:focus-visible { background: color-mix(in srgb, var(--bolt) 12%, transparent); outline: none; }
+button.tf-row:focus-visible { box-shadow: inset 0 0 0 2px var(--bolt); }
+.tf-l { color: var(--muted); font-size: 14px; }
+.tf-bar { height: 6px; background: var(--line-soft); }
+.tf-bar i { display: block; height: 100%; background: var(--tc); box-shadow: 0 0 8px color-mix(in srgb, var(--tc) 70%, transparent); }
+.tf-v { text-align: right; font-family: var(--display); font-size: 19px; color: var(--text); white-space: nowrap; }
+.tf-stats li.pick .tf-row { background: rgba(var(--bolt-rgb), .16); box-shadow: inset 0 0 0 1px var(--bolt); }
+.tf-stats li.pick .tf-l, .tf-stats li.pick .tf-v { color: var(--bolt); }
+.tf-card.compact { margin: 0; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+.tf-card.compact .tf-ch { font-size: 10px; padding: 3px 14px 3px 8px; }
+.tf-card.compact .tf-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-card.compact .tf-name { font-size: 16px; margin: 6px 8px 0; }
+.tf-card.compact .tf-combo { font-size: 12px; margin: 1px 8px 4px; }
+.tf-card.compact .tf-stats { padding: 0 4px; }
+.tf-card.compact .tf-row { grid-template-columns: 1fr auto; min-height: 0; padding: 3px 4px; gap: 6px; }
+.tf-card.compact .tf-bar { display: none; }
+.tf-card.compact .tf-l { font-size: 12px; }
+.tf-card.compact .tf-v { font-size: 14px; }
+
+.tf-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 10px 0 6px; }
+.tf-pl { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.tf-pl.op { justify-content: flex-end; }
+.tf-pl b { font-family: var(--display); font-size: 32px; line-height: 1; }
+.tf-pl.me b { color: var(--cyan); } .tf-pl.op b { color: var(--magenta); }
+.tf-nick { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-pl.on .tf-nick { color: var(--bolt); font-weight: 700; }
+.tf-pot { text-align: center; font-size: 12px; color: var(--faint); line-height: 1.1; }
+.tf-pot b { display: block; font-family: var(--display); font-size: 20px; color: var(--bolt); }
+.tf-meter { height: 4px; background: var(--magenta); }
+.tf-meter i { display: block; height: 100%; background: var(--cyan); transition: width .4s; }
+.tf-turn { text-align: center; margin: 14px 0 0; color: var(--muted); }
+.tf-turn.on { color: var(--bolt); font-weight: 700; }
+.tf-foot { display: flex; justify-content: space-between; align-items: center; max-width: 380px; margin: 0 auto; }
+.tf-lastline { text-align: center; }
+.tf-wait { text-align: center; }
+.tf-qr { display: inline-block; width: min(240px, 70vw); padding: 10px; margin: 10px auto; background: #fff; }
+.tf-qr svg { display: block; width: 100%; height: auto; }
+.tf-end { text-align: center; margin-top: 14px; }
+.tf-end.w { border-color: var(--ok); } .tf-end.l { border-color: var(--red); }
+.tf-end.w h2 { color: var(--ok); }
+
+.tf-reveal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 14px;
+  background: rgba(var(--ink-rgb), .88); backdrop-filter: blur(3px); }
+.tf-rv-box { width: min(460px, 100%); text-align: center; }
+.tf-rv-stat { margin: 0 0 10px; color: var(--muted); }
+.tf-rv-stat b { color: var(--bolt); }
+.tf-rv-cards { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: start; }
+.tf-rv-vs { align-self: center; font-family: var(--display); color: var(--faint); }
+.tf-rv-who { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-rv-v { display: block; font-family: var(--display); font-size: 30px; margin-top: 6px; }
+.tf-rv-side.me .tf-rv-v { color: var(--cyan); } .tf-rv-side.op .tf-rv-v { color: var(--magenta); }
+.tf-rv-side .tf-card { animation: tfIn .35s ease-out both; }
+.tf-rv-side.op .tf-card { animation-delay: .18s; }
+.tf-reveal.win .me .tf-card, .tf-reveal.lose .op .tf-card { box-shadow: 0 0 22px rgba(var(--bolt-rgb), .35); }
+.tf-rv-head { margin: 12px 0 2px; font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.1; }
+.tf-reveal.win .tf-rv-head { color: var(--ok); } .tf-reveal.lose .tf-rv-head { color: var(--red); } .tf-reveal.tie .tf-rv-head { color: var(--bolt); }
+.tf-rv-box .btn { margin-top: 12px; width: 100%; }
+@keyframes tfIn { from { opacity: 0; transform: perspective(600px) rotateY(80deg); } }
+@media (prefers-reduced-motion: reduce) { .tf-rv-side .tf-card { animation: none; } .tf-meter i { transition: none; } }
+.tf-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-height: 68vh; overflow: auto; }
+
 /* ════════════════════════════════════════════════════════════════
    Barevná schémata (js/theme.js) – jen proměnné, rozložení se nemění.
    cyan = hlavní barva (rámečky, ikony), magenta = druhá barva, bolt = aktivní / hlavní akce,
