@@ -81,7 +81,7 @@ Komunikuj **česky**, celé UI je česky.
   (vnitřní → vnější, počet podle obvodu; Turbo / Operate žlutě), uprostřed hledání (zkratka → název → slovo → alias), nevyhovující zhasnou, Enter /
   tlačítko uprostřed vezme nejlepší shodu, písmeno na poli bitu otevře kolečko s hledáním. Tip na zkratky nahoře.
 - `js/config.js` – **obsahuje Adamovy živé klíče Supabase. Nikdy ho neměň ani nepřepisuj.**
-- `supabase/schema.sql`, `02-parts.sql`, `03-live-score.sql`, `04-security-hardening.sql`, `05-judge-handover.sql`, `06-formats-stats.sql`, `07-parts-update.sql`, `08-judge-per-match.sql`, `09-pause.sql`, `10-fashion.sql`, `11-finishes.sql`, `12-rated.sql`, `13-communities.sql`, `14-training-extras.sql`, `15-training-bots.sql`, `16-training-reset.sql`, `17-chat-bazar.sql`, `18-chat-tournament-state.sql`, `19-account-reports.sql`, `20-push.sql`, `21-checkin-errors-backup.sql`, `22-leagues.sql`, `23-meetings.sql`, `24-judge-count.sql`, `25-reg-check.sql`, `26-judge-scan.sql`, `27-live.sql`, `28-cashier.sql`, `29-polls-feedback.sql`, `30-seen-sync.sql`, `31-community-standings.sql`, `32-parts-shatter-horus.sql`, `33-parts-hasbro-2026-11.sql`, `34-privacy-admin.sql`, `35-favorites.sql`, `36-stats.sql`, `37-tournament-stats.sql`, `38-regions.sql`, `39-training-delete.sql`, `40-training-judge.sql`, `41-training-lineup-save.sql`, `42-training-tourney-default.sql`, `43-training-challenge-actions.sql`, `44-training-no-ratchet.sql`, `45-banned-words.sql`, `46-live-video.sql`, `47-ripper.sql`, `48-reg-close.sql`, `49-fav-parts.sql`, `50-training-autoexit.sql`, `51-training-launch.sql`, `52-hardening.sql`, `53-rate-limits.sql`, `54-trumfy.sql` – databáze (spuštěné v produkci, nové soubory
+- `supabase/schema.sql`, `02-parts.sql`, `03-live-score.sql`, `04-security-hardening.sql`, `05-judge-handover.sql`, `06-formats-stats.sql`, `07-parts-update.sql`, `08-judge-per-match.sql`, `09-pause.sql`, `10-fashion.sql`, `11-finishes.sql`, `12-rated.sql`, `13-communities.sql`, `14-training-extras.sql`, `15-training-bots.sql`, `16-training-reset.sql`, `17-chat-bazar.sql`, `18-chat-tournament-state.sql`, `19-account-reports.sql`, `20-push.sql`, `21-checkin-errors-backup.sql`, `22-leagues.sql`, `23-meetings.sql`, `24-judge-count.sql`, `25-reg-check.sql`, `26-judge-scan.sql`, `27-live.sql`, `28-cashier.sql`, `29-polls-feedback.sql`, `30-seen-sync.sql`, `31-community-standings.sql`, `32-parts-shatter-horus.sql`, `33-parts-hasbro-2026-11.sql`, `34-privacy-admin.sql`, `35-favorites.sql`, `36-stats.sql`, `37-tournament-stats.sql`, `38-regions.sql`, `39-training-delete.sql`, `40-training-judge.sql`, `41-training-lineup-save.sql`, `42-training-tourney-default.sql`, `43-training-challenge-actions.sql`, `44-training-no-ratchet.sql`, `45-banned-words.sql`, `46-live-video.sql`, `47-ripper.sql`, `48-reg-close.sql`, `49-fav-parts.sql`, `50-training-autoexit.sql`, `51-training-launch.sql`, `52-hardening.sql`, `53-rate-limits.sql`, `54-trumfy.sql`, `55-trumfy-admin.sql` – databáze (spuštěné v produkci, nové soubory
   spouští Adam). Živé skóre: BBXST v judge módu posílá po každém bodu `live_score` → `matches.live_p1/p2`
   (TV rozpis, vstupenka, seznamy); trigger `bbx_clear_live` ho maže po uložení hry.
   Rozehraná hra: BBXST posílá s `live_score` i `p_state` → `matches.live_state` (souboje v orientaci p1/p2,
@@ -202,7 +202,7 @@ Komunikuj **česky**, celé UI je česky.
   ≥ 14 000 RPM, tajný „???“ dokud ho nikdo nemá – `secret` v `js/stats.js`), jen skončené Rippery, hráči s účtem; `bbx_stat_values_all`
   = turnaje + Ripper (s filtrem ligy jen turnaje), `stats_ladder`, `player_stat_ranks`, `stat_seasons` předefinované v 47.
 - **Záložka Hráči** (`openPlayersWheel` v players.js, app.js): kolečko nad stránkou Standings (`#/players`, rating) ·
-  Komunity · Ligy · Stats ladder · Trumfy · Trénink (jen člen komunity, `player_communities` s cache 2 min; víc komunit = podvýběr) →
+  Komunity · Ligy · Stats ladder · Trumfy (zatím jen admin 3+) · Trénink (jen člen komunity, `player_communities` s cache 2 min; víc komunit = podvýběr) →
   `#/c/<id>/standings` (`renderStandings` v communities.js, RPC `community_standings(komunita, od)` z 31: jen souboje
   z tréninků komunity, jen účty bez botů, vidí aktivní členové a admin 3+; období vše / 90 / 30 dní, řazení výhry /
   úspěšnost / body na klientovi). Horní přepínač Hráči | Komunity | Ligy (`peopleTabs`) už není.
@@ -280,7 +280,9 @@ Komunikuj **česky**, celé UI je česky.
   bbx.rate_off = on` v reset_db.sh), `tests/rate.test.mjs` si je zapne. Zrušený bazar: `bazar_save` / `_comment` / `_set_status` /
   `_delete` už nejdou volat (testy vkládají staré inzeráty přímo).
 - **Trumfy** (54, `js/views/trumfy.js`, `#/trumfy`, `#/trumfy/<id>`, výseč v kolečku Hráči): karetní hra (kvarteto) pro 2 hráče s účtem,
-  každý na svém telefonu. `trump_cards` (30 beyů z krabic BX / UX, čte každý): útok / obrana / výdrž = součet blade + ratchet + bit,
+  každý na svém telefonu. **Zatím jen pro adminy 3+ – testování (55)**: `bbx_trump_need_account` a `trump_lobby` pustí jen
+  `bbx_my_level() >= 3`, UI `trumfyOpen()` v trumfy.js (jinak „Trumfy zatím testujeme“), výseč v players.js a sekce nápovědy jen pro
+  adminy (admini mají výjimku z limitu nových her). Otevřít všem = vrátit obě funkce z 54 a ty tři podmínky v UI. `trump_cards` (30 beyů z krabic BX / UX, čte každý): útok / obrana / výdrž = součet blade + ratchet + bit,
   dash a odolnost (burst) z bitu, váha = součet dílů, typ podle bitu; staty Takara Tomy (Mall of Toys „Check Stats“, sporné 4-60 a
   Phoenix Wing podle textu krabic na Otakumartu). `trump_games` (balíčky `deck1/deck2`, `pot` = bank, `turn`, `round`, `last` = poslední
   kolo, `winner` 0 = remíza, `ended` cards/resign/rounds, `next` = odveta) – klientům nečitelná, jen RPC: `trump_create` (jedna čekající hra
@@ -532,6 +534,9 @@ dílů) a náhodné dohrání otevřených zápasů včetně soubojů s beyi (kv
   tajné stats („???“, dokud je nikdo nemá), další nápady: Inženýr (výhry s N různými comby), Jednička (sada jedním beyem).
 - **Report z turnaje vyšperkovat** (záložka Vyhodnocení / sdílení výsledků).
 - **Připomínka turnaje + kalendář** (.ics, upozornění den předem) – později.
+- **NFC** – později: nálepky na arénách s odkazem do BBXST na frontu arény (otevře každý telefon i iPhone, bez Web NFC), případně
+  NFC kartička hráče místo QR (Web NFC čte / zapisuje jen Chrome na Androidu – judge; telefon na telefon nejde, QR musí zůstat jako záloha),
+  zápis a zamčení nálepek z BBXU.
 - **Méně stahování dat na turnaji**: při bodu (`live_score`) jen upravit skóre v telefonu místo `load()` celého turnaje
   (egress Free plánu 5 GB / měsíc); `watchMyMatches` v app.js poslouchá všechny `matches` bez filtru.
 - Zamítnuto (neřešit): oznámení „jsi další na řadě“, sporný souboj na později, samoobsluha check-inu, zopakovat turnaj,

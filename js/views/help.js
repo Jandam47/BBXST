@@ -2,6 +2,7 @@
 //  Nápověda „Jak na to“ (#/help, #/help?k=judge)
 // ════════════════════════════════════════════════════════════════
 import { html, mount, on } from '../ui.js'
+import { state } from '../supa.js'
 import { STATS } from '../stats.js'
 
 const S = [
@@ -219,7 +220,7 @@ export function render(main) {
       <input class="input" type="search" id="help-q" placeholder="Hledat v nápovědě – třeba vstupenka, warning, pauza…" aria-label="Hledat v nápovědě" autocomplete="off">
       <span class="help-hits small muted" aria-live="polite"></span>
     </div>
-    <div class="stack help">${S.map(([id, t, body]) => html`
+    <div class="stack help">${S.filter(([id]) => id !== 'trumfy' || state.level >= 3).map(([id, t, body]) => html`
       <details class="card help-sec" id="h-${id}" ${id === k ? 'open' : ''}>
         <summary><h2>${t}</h2></summary>
         <div class="help-body">${body}</div>

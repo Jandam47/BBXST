@@ -13,7 +13,9 @@ export const STATS = [
 ]
 const STAT = Object.fromEntries(STATS)
 const TYPES = { attack: 'Útočný', defense: 'Obranný', stamina: 'Výdržový', balance: 'Vyrovnaný' }
-const canPlay = () => isLoggedIn() && !state.isAnon
+// zatím jen pro adminy (testování, 55) – otevřít všem = vrátit na isLoggedIn() && !state.isAnon
+export const trumfyOpen = () => isLoggedIn() && !state.isAnon && state.level >= 3
+const canPlay = trumfyOpen
 
 // karty (kvůli maximu pro pruhy a přehledu) – jednou za načtení stránky
 let deck = null
@@ -248,5 +250,9 @@ async function renderGame(main, id, ctx) {
 }
 
 export async function render(main, [id], ctx) {
+  if (!trumfyOpen()) {
+    mount(main, html`<div class="empty"><h2>Trumfy zatím testujeme</h2><p class="muted">Brzy budou pro všechny.</p><a class="btn" href="#/">Domů</a></div>`)
+    return
+  }
   return id ? renderGame(main, id, ctx) : renderLobby(main, ctx)
 }

@@ -28,7 +28,8 @@ const create = async (u) => (await as(u, 'select trump_create() id'))[0].id
 const play = async (u, id, stat, round) => (await as(u, 'select trump_play($1, $2, $3) s', [id, stat, round]))[0].s
 const STATS = ['attack', 'defense', 'stamina', 'dash', 'burst', 'weight']
 
-const a = await newUser('TA' + sfx), b = await newUser('TB' + sfx), c = await newUser('TC' + sfx)
+const a = await newUser('TA' + sfx, 'admin'), b = await newUser('TB' + sfx, 'admin'), c = await newUser('TC' + sfx, 'superadmin')
+const pl = await newUser('TP' + sfx), org = await newUser('TO' + sfx, 'organizer')
 const host = await newUser('THost' + sfx, 'player', true)
 await db.query('insert into push_subscriptions (endpoint, user_id, p256dh, auth) values ($1, $2, $3, $3), ($4, $5, $3, $3) on conflict do nothing',
   [`https://push.test/t-a-${sfx}`, a.id, 'x', `https://push.test/t-b-${sfx}`, b.id])
@@ -42,15 +43,19 @@ step('30 karet čte každý, měnit je nejde')
 
 // ── zakládání ──
 await fails(host, 'select trump_create()', [], /účtem/)
+await fails(pl, 'select trump_create()', [], /jen pro adminy/)
+await fails(org, 'select trump_create()', [], /jen pro adminy/)
 await fails(null, 'select trump_create()', [], /permission denied/)
 const g1 = await create(a)
 let s = await st(a, g1)
 assert.equal(s.status, 'open'); assert.equal(s.me, 1); assert.equal(s.p2, null); assert.equal(s.card, null)
 let lobby = (await as(b, 'select trump_lobby() l'))[0].l
 assert.ok(lobby.open.some(x => x.id === g1 && x.host === a.nick), 'čekající hra je vidět ostatním')
+assert.deepEqual((await as(pl, 'select trump_lobby() l'))[0].l.open, [], 'hráč (ne admin) přehled nevidí')
+await fails(pl, 'select trump_join($1)', [g1], /jen pro adminy/)
 assert.ok(!(await as(a, 'select trump_lobby() l'))[0].l.open.some(x => x.id === g1), 'vlastní čekající hra není mezi cizími')
 assert.equal((await st(null, g1)).status, 'open', 'stav pozvánky přečte i nepřihlášený')
-step('hru zakládá jen hráč s účtem, čekající hra je v přehledu ostatních')
+step('hru zakládá jen admin s účtem (55), čekající hra je v přehledu ostatních adminů')
 
 // ── připojení ──
 await fails(host, 'select trump_join($1)', [g1], /účtem/)
@@ -132,10 +137,10 @@ step('vzdání = výhra soupeře, čekající hru jde zrušit, přehled ukazuje 
 
 // ── limit nových her (53) ──
 await db.query("set bbx.rate_off = 'off'")
-for (let i = 0; i < 6; i++) await create(b)
-await fails(b, 'select trump_create()', [], /Moc rychle/)
+// limit 6 / min platí jen pro hráče pod organizátorem – teď hrají jen admini (55), ti limit nemají
+for (let i = 0; i < 7; i++) await create(b)
 await db.query("set bbx.rate_off = 'on'")
-step('limit: 6 nových her za minutu')
+step('limit nových her se adminů netýká (po otevření všem: 6 / min)')
 
 console.log(`\n${ok} kroků prošlo`)
 await db.end()

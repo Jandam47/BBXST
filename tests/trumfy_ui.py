@@ -25,6 +25,17 @@ def state(gid):
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    # hráč (ne admin) Trumfy nevidí (55)
+    x = phone(b, 'hrac3@test.cz')
+    x.click('.tabbar a[data-tab=players]'); x.wait_for_selector('.cw-overlay .cw-sec')
+    assert x.locator('.cw-sec[aria-label^="Trumfy"]').count() == 0
+    x.goto(BASE + '#/trumfy'); x.wait_for_selector('.empty h2')
+    assert 'testujeme' in x.inner_text('.empty h2')
+    x.goto(BASE + '#/help'); x.wait_for_selector('.help-sec')
+    assert x.locator('#h-trumfy').count() == 0
+    x.context.close()
+
+    sql("update profiles set role = 'admin' where nick in ('Hrac1', 'Hrac2')")
     a = phone(b, 'hrac1@test.cz'); c = phone(b, 'hrac2@test.cz')
 
     # 1) kolečko Hráči → Trumfy → přehled
